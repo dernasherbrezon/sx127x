@@ -174,20 +174,13 @@ mvn -Drx=/dev/tty.usbserial-56B60126151 -Dtx=/dev/tty.usbserial-56581004481 -Dfr
 
 The chip can be controlled from any Java application over a serial interface. The client sends AT commands to the board running [at_app](test/at_app) (see [Step 1](#step-1-install-at_app) above) and its methods mirror the C functions, for example ```sx127x_set_frequency```. The sources are located in [test/test_app](test/test_app).
 
-The client requires Java 17 or later. It is not published to any public Maven repository, so install it into the local one first:
-
-```bash
-cd test/test_app
-mvn install -DskipTests
-```
-
-Then add it to your project:
+The client requires Java 17 or later.Add it to your project from maven central:
 
 ```xml
 <dependency>
     <groupId>com.leosatdata</groupId>
     <artifactId>sx127x-client</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>5.0.3</version>
 </dependency>
 ```
 
