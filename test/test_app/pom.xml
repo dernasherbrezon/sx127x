@@ -2,7 +2,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.leosatdata</groupId>
 	<artifactId>sx127x-client</artifactId>
-	<version>5.0.2</version>
+	<version>5.0.3-SNAPSHOT</version>
 	<name>sx127x-client</name>
 	<description>Java client to control sx127x over serial interface</description>
 
