@@ -68,7 +68,6 @@ public class Sx127xAsync {
 				try (BufferedReader reader = new BufferedReader(new InputStreamReader(port.getInputStreamWithSuppressedTimeoutExceptions(), StandardCharsets.ISO_8859_1))) {
 					String curLine = null;
 					List<String> result = new ArrayList<>();
-					StringBuilder errorBuffer = new StringBuilder();
 					while ((curLine = reader.readLine()) != null) {
 						curLine = curLine.trim();
 						// discard corrupted serial communication
@@ -93,27 +92,19 @@ public class Sx127xAsync {
 						synchronized (Sx127xAsync.this) {
 							Sx127xResponse response = null;
 							if (curLine.equalsIgnoreCase("ERROR")) {
-								response = convert(errorBuffer.toString());
-								errorBuffer = new StringBuilder();
+								// the line before ERROR contains status code and message
+								response = Sx127xResponse.parseError(result.isEmpty() ? "" : result.get(result.size() - 1));
 							}
 							if (curLine.equalsIgnoreCase("OK")) {
-								response = new Sx127xResponse();
-								response.setResponse(result);
-								response.setStatusCode(0);
-								result = new ArrayList<>();
+								response = Sx127xResponse.success(result);
 							}
 							if (response != null) {
+								result = new ArrayList<>();
 								Sx127xAsync.this.syncResponse = response;
 								Sx127xAsync.this.notifyAll();
 								continue;
 							}
 						}
-						// not clear yet if the response is valid or error message
-						// update both
-						if (errorBuffer.length() > 0) {
-							errorBuffer.append(": ");
-						}
-						errorBuffer.append(curLine);
 						result.add(curLine);
 					}
 				} catch (EOFException e) {
@@ -217,12 +208,11 @@ public class Sx127xAsync {
 	}
 
 	private String query(String request) {
-		List<String> params;
-		try {
-			params = sendRequest(request);
-		} catch (Exception e) {
-			throw new RuntimeException(e);
+		Sx127xResponse response = sendRequest(request);
+		if (response.getStatusCode() != Sx127xResponse.OK) {
+			throw new RuntimeException("request failed: " + request + " code: " + response.getStatusCode() + " message: " + response.getFailureMessage());
 		}
+		List<String> params = response.getResponse();
 		if (params.size() != 1) {
 			throw new RuntimeException("cant get response for: " + request);
 		}
@@ -594,20 +584,20 @@ public class Sx127xAsync {
 	}
 
 	private int sendRequestWithCode(String request) {
-		try {
-			sendRequest(request);
-			return 0;
-		} catch (Exception e) {
-			LOG.error("unable to send request: ", e);
-			return 1;
+		Sx127xResponse response = sendRequest(request);
+		if (response.getStatusCode() != Sx127xResponse.OK) {
+			LOG.error("[{}] request failed: {} code: {} message: {}", id, request, response.getStatusCode(), response.getFailureMessage());
 		}
+		return response.getStatusCode();
 	}
 
-	private synchronized List<String> sendRequest(String request) throws Exception {
+	private synchronized Sx127xResponse sendRequest(String request) {
 		request = request + "\r\n";
 		if (LOG.isDebugEnabled()) {
 			LOG.debug("[{}] {}", id, request.trim());
 		}
+		// discard late response of the previously timed out request
+		syncResponse = null;
 		try {
 			OutputStream out = port.getOutputStream();
 			out.write(request.getBytes(StandardCharsets.ISO_8859_1));
@@ -616,21 +606,23 @@ public class Sx127xAsync {
 			if (!port.closePort()) {
 				LOG.info("can't close the port");
 			}
-			throw new Exception("unable to get status: ", e);
+			return Sx127xResponse.failure(Sx127xResponse.ERR_COMMUNICATION, "unable to send request: " + e.getMessage());
 		}
-		long started = System.currentTimeMillis();
+		long deadline = System.currentTimeMillis() + timeout;
 		long remaining = timeout;
 		while (syncResponse == null && remaining > 0) {
-			this.wait(timeout);
-			remaining = System.currentTimeMillis() - started;
+			try {
+				this.wait(remaining);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return Sx127xResponse.failure(Sx127xResponse.ERR_COMMUNICATION, "interrupted while waiting for response");
+			}
+			remaining = deadline - System.currentTimeMillis();
 		}
 		if (syncResponse == null) {
-			throw new Exception("timeout waiting for response");
+			return Sx127xResponse.failure(Sx127xResponse.ERR_TIMEOUT, "timeout waiting for response");
 		}
-		if (syncResponse.getStatusCode() != 0) {
-			throw new Exception(syncResponse.getFailureMessage());
-		}
-		List<String> result = syncResponse.getResponse();
+		Sx127xResponse result = syncResponse;
 		syncResponse = null;
 		return result;
 	}
@@ -645,23 +637,6 @@ public class Sx127xAsync {
 		} catch (IOException e) {
 			// do nothing
 		}
-	}
-
-	private static Sx127xResponse convert(String errorMessage) {
-		Sx127xResponse result = new Sx127xResponse();
-		int comma = errorMessage.indexOf(',');
-		if (comma == -1) {
-			result.setFailureMessage(errorMessage);
-			result.setStatusCode(1);
-			return result;
-		}
-		try {
-			result.setStatusCode(Integer.parseInt(errorMessage.substring(0, comma)));
-		} catch (NumberFormatException e) {
-			result.setStatusCode(1);
-		}
-		result.setFailureMessage(errorMessage.substring(comma + 1));
-		return result;
 	}
 
 	private static sx127x_frame_t convertFrame(String str) {

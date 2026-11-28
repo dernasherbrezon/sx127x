@@ -8,9 +8,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -128,16 +128,19 @@ public class Sx127x {
 	}
 
 	private String query(String request) {
-		List<String> params;
-		try {
-			params = sendRequest(request);
-		} catch (Exception e) {
-			throw new RuntimeException(e);
-		}
+		List<String> params = queryList(request);
 		if (params.size() != 1) {
 			throw new RuntimeException("cant get response for: " + request);
 		}
 		return params.get(0);
+	}
+
+	private List<String> queryList(String request) {
+		Sx127xResponse response = sendRequest(request);
+		if (response.getStatusCode() != Sx127xResponse.OK) {
+			throw new RuntimeException("request failed: " + request + " code: " + response.getStatusCode() + " message: " + response.getFailureMessage());
+		}
+		return response.getResponse();
 	}
 
 	public int sx127x_set_preamble_length(int length) {
@@ -244,12 +247,7 @@ public class Sx127x {
 	}
 
 	public List<sx127x_frame_t> pull() {
-		List<String> data;
-		try {
-			data = sendRequest("AT+PULL?");
-		} catch (Exception e) {
-			throw new RuntimeException(e);
-		}
+		List<String> data = queryList("AT+PULL?");
 		List<sx127x_frame_t> result = new ArrayList<>();
 		for (String cur : data) {
 			String[] parts = COMMA.split(cur);
@@ -527,16 +525,14 @@ public class Sx127x {
 	}
 
 	private int sendRequestWithCode(String request) {
-		try {
-			sendRequest(request);
-			return 0;
-		} catch (Exception e) {
-			LOG.error("unable to send request: ", e);
-			return 1;
+		Sx127xResponse response = sendRequest(request);
+		if (response.getStatusCode() != Sx127xResponse.OK) {
+			LOG.error("[{}] request failed: {} code: {} message: {}", id, request, response.getStatusCode(), response.getFailureMessage());
 		}
+		return response.getStatusCode();
 	}
 
-	private synchronized List<String> sendRequest(String request) throws Exception {
+	private synchronized Sx127xResponse sendRequest(String request) {
 		request = request + "\r\n";
 		if (LOG.isDebugEnabled()) {
 			LOG.debug("[{}] {}", id, request.trim());
@@ -547,20 +543,21 @@ public class Sx127x {
 			if (!port.closePort()) {
 				LOG.info("can't close the port");
 			}
-			throw new Exception("unable to get status: ", e);
+			return Sx127xResponse.failure(Sx127xResponse.ERR_COMMUNICATION, "unable to send request: " + e.getMessage());
 		}
 		try {
 			return readResponse();
+		} catch (InterruptedIOException e) {
+			return Sx127xResponse.failure(Sx127xResponse.ERR_TIMEOUT, "timeout waiting for response");
 		} catch (IOException e) {
-			throw new Exception("unable to read status", e);
+			return Sx127xResponse.failure(Sx127xResponse.ERR_COMMUNICATION, "unable to read response: " + e.getMessage());
 		}
 	}
 
-	private List<String> readResponse() throws IOException {
+	private Sx127xResponse readResponse() throws IOException {
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(port.getInputStream(), StandardCharsets.ISO_8859_1))) {
 			String curLine = null;
 			List<String> result = new ArrayList<>();
-			StringBuilder errorMessage = new StringBuilder();
 			while ((curLine = reader.readLine()) != null) {
 				curLine = curLine.trim();
 				// discard corrupted serial communication
@@ -579,21 +576,16 @@ public class Sx127x {
 					continue;
 				}
 				if (curLine.equalsIgnoreCase("ERROR")) {
-					throw new RuntimeException(errorMessage.toString());
+					// the line before ERROR contains status code and message
+					return Sx127xResponse.parseError(result.isEmpty() ? "" : result.get(result.size() - 1));
 				}
 				if (curLine.equalsIgnoreCase("OK")) {
-					return result;
+					return Sx127xResponse.success(result);
 				}
-				// not clear yet if the response is valid or error message
-				// update both
-				if (errorMessage.length() > 0) {
-					errorMessage.append(": ");
-				}
-				errorMessage.append(curLine);
 				result.add(curLine);
 			}
 		}
-		return Collections.emptyList();
+		return Sx127xResponse.failure(Sx127xResponse.ERR_COMMUNICATION, "connection closed while waiting for response");
 	}
 
 	public void resetUart() {
