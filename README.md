@@ -1,4 +1,4 @@
-[![PlatformIO Registry](https://badges.registry.platformio.org/packages/dernasherbrezon/library/sx127x.svg)](https://registry.platformio.org/libraries/dernasherbrezon/sx127x) [![Component Registry](https://components.espressif.com/components/dernasherbrezon/sx127x/badge.svg)](https://components.espressif.com/components/dernasherbrezon/sx127x) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dernasherbrezon_sx127x&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dernasherbrezon_sx127x) [![main](https://github.com/dernasherbrezon/sx127x/actions/workflows/main.yml/badge.svg)](https://github.com/dernasherbrezon/sx127x/actions/workflows/main.yml)
+[![PlatformIO Registry](https://badges.registry.platformio.org/packages/dernasherbrezon/library/sx127x.svg)](https://registry.platformio.org/libraries/dernasherbrezon/sx127x) [![Component Registry](https://components.espressif.com/components/dernasherbrezon/sx127x/badge.svg)](https://components.espressif.com/components/dernasherbrezon/sx127x) [![main](https://github.com/dernasherbrezon/sx127x/actions/workflows/main.yml/badge.svg)](https://github.com/dernasherbrezon/sx127x/actions/workflows/main.yml)
 
 # About
 
@@ -169,3 +169,107 @@ Tests written in Java and require Maven.
 cd test/test_app
 mvn -Drx=/dev/tty.usbserial-56B60126151 -Dtx=/dev/tty.usbserial-56581004481 -Dfreq=868200000 test
 ```
+
+# Java client
+
+The chip can be controlled from any Java application over a serial interface. The client sends AT commands to the board running [at_app](test/at_app) (see [Step 1](#step-1-install-at_app) above) and its methods mirror the C functions, for example ```sx127x_set_frequency```. The sources are located in [test/test_app](test/test_app).
+
+The client requires Java 17 or later. It is not published to any public Maven repository, so install it into the local one first:
+
+```bash
+cd test/test_app
+mvn install -DskipTests
+```
+
+Then add it to your project:
+
+```xml
+<dependency>
+    <groupId>com.leosatdata</groupId>
+    <artifactId>sx127x-client</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+</dependency>
+```
+
+There are two implementations. They differ in how received messages are delivered:
+
+| Class | Mode | Received messages |
+|---|---|---|
+| ```Sx127x``` | sync | Stored on the board until the application calls ```pull()``` |
+| ```Sx127xAsync``` | async | Sent by the board as soon as they arrive and passed to ```Sx127xCallback``` |
+
+In both modes commands are blocking: each method sends a request and waits for the response. The constructors take a serial port name, a response timeout in milliseconds and an identifier used in logs. The serial port is configured as 115200 8N1.
+
+## Sync mode
+
+Receive messages in LoRa mode by polling the board:
+
+```java
+Sx127x rx = new Sx127x("/dev/tty.usbserial-56B60126151", 10000, "rx");
+rx.start();
+try {
+    // reset the chip and switch the board into the sync mode
+    rx.reset();
+    rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
+    rx.sx127x_set_frequency(868200000);
+    rx.sx127x_lora_reset_fifo();
+    rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
+
+    // give the transmitter some time to send a message
+    Thread.sleep(10000);
+    for (sx127x_frame_t frame : rx.pull()) {
+        System.out.println(frame.getMessage() + " rssi: " + frame.getRssi());
+    }
+} finally {
+    rx.stop();
+}
+```
+
+## Async mode
+
+```Sx127xAsync``` reads the serial port in a background thread. ```start()``` switches the board into the async mode, and ```reset()``` restores it after resetting the chip:
+
+```java
+BlockingQueue<sx127x_frame_t> frames = new LinkedBlockingQueue<>();
+
+Sx127xAsync rx = new Sx127xAsync("/dev/tty.usbserial-56B60126151", 10000, "rx", frames::add);
+rx.start();
+try {
+    rx.reset();
+    rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
+    rx.sx127x_set_frequency(868200000);
+    rx.sx127x_lora_reset_fifo();
+    rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
+
+    sx127x_frame_t frame = frames.poll(10, TimeUnit.SECONDS);
+    if (frame != null) {
+        System.out.println(frame.getMessage() + " rssi: " + frame.getRssi());
+    }
+} finally {
+    rx.stop();
+}
+```
+
+The callback is executed in the thread which reads the serial port. Do not call client methods or perform long operations inside it, otherwise responses cannot be read and requests fail with a timeout. Pass the frame to another thread instead, as in the example above.
+
+## Transmit
+
+Messages are passed as HEX strings. Transmission works the same way in both modes. Here ```tx``` is an already started ```Sx127x``` or ```Sx127xAsync```:
+
+```java
+tx.reset();
+tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
+tx.sx127x_set_frequency(868200000);
+tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
+tx.sx127x_lora_tx_set_explicit_header(new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5));
+tx.sx127x_lora_reset_fifo();
+tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
+tx.sx127x_lora_tx_set_for_transmission("CAFE");
+tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
+```
+
+## Errors and limitations
+
+* Methods which change the state return a status code. ```Sx127xResponse.OK``` (0) means success. ```Sx127xResponse.ERR_COMMUNICATION``` and ```Sx127xResponse.ERR_TIMEOUT``` report problems with the serial communication or a timeout. Other values are error codes returned by the board.
+* Methods which read values, including ```pull()```, throw ```RuntimeException``` if the request fails.
+* ```snr``` and ```timestamp``` of the received frame are not supported by at_app yet and always equal to 0.
