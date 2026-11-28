@@ -3,6 +3,7 @@
 	<groupId>com.leosatdata</groupId>
 	<artifactId>sx127x-client</artifactId>
 	<version>5.0.3-SNAPSHOT</version>
+	<url>https://github.com/dernasherbrezon/sx127x</url>
 	<name>sx127x-client</name>
 	<description>Java client to control sx127x over serial interface</description>
 
