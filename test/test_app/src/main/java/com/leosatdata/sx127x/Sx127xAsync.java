@@ -267,7 +267,11 @@ public class Sx127xAsync {
 	}
 
 	public int reset() {
-		return sendRequestWithCode("AT+RESET=");
+		int code = sendRequestWithCode("AT+RESET=");
+		if (code != 0) {
+			return code;
+		}
+		return setAsync(true);
 	}
 
 	public Integer sx127x_tx_get_ocp() {
