@@ -67,6 +67,9 @@
 #define SHADOW_CACHED 1
 #define SHADOW_IGNORE 2
 
+#define FIRST_MODEM_SPECIFIC_REGISTER 0x0d
+#define LAST_MODEM_SPECIFIC_REGISTER 0x3f
+
 #define ERROR_CHECK(x)           \
   do {                           \
     int __err_rc = (x);          \
@@ -170,8 +173,29 @@ int sx127x_shadow_spi_write_buffer(int reg, const uint8_t *buffer, size_t buffer
   return code;
 }
 
+static void sx127x_shadow_invalidate_modem_registers(shadow_spi_device_t *spi_device) {
+#ifdef CONFIG_SX127X_DISABLE_SPI_CACHE
+  (void) spi_device;
+#else
+  for (int reg = FIRST_MODEM_SPECIFIC_REGISTER; reg <= LAST_MODEM_SPECIFIC_REGISTER; reg++) {
+    if (spi_device->shadow_registers_sync[reg] == SHADOW_CACHED) {
+      spi_device->shadow_registers_sync[reg] = SHADOW_EMPTY;
+    }
+  }
+#endif
+}
+
 int sx127x_write_register(int reg, uint8_t value, shadow_spi_device_t *spi_device) {
-  return sx127x_shadow_spi_write_register(reg, &value, 1, spi_device);
+  if (reg < 0 || reg >= MAX_NUMBER_OF_REGISTERS) {
+    return SX127X_ERR_INVALID_ARG;
+  }
+  int code = sx127x_shadow_spi_write_register(reg, &value, 1, spi_device);
+  // switching between Lora and FSK/OOK should switch register values
+  // invalidate the cache
+  if (reg == REGOPMODE) {
+    sx127x_shadow_invalidate_modem_registers(spi_device);
+  }
+  return code;
 }
 
 int sx127x_read_register(int reg, shadow_spi_device_t *spi_device, uint8_t *result) {
@@ -612,10 +636,14 @@ int sx127x_create(void *spi_device, sx127x *result) {
 }
 
 int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x *device) {
-  // go to sleep if requested modulation changes LongRangeMode
-  if (((device->active_modem & 0b10000000) != (modulation & 0b10000000)) && device->opmod != SX127X_MODE_SLEEP) {
+  // LongRangeMode can only be changed in sleep mode. Change it before writing any other register,
+  // because some registers are different in LoRa and FSK/OOK modes
+  if ((device->active_modem & 0b10000000) != (modulation & 0b10000000)) {
     ERROR_CHECK(sx127x_append_register(REGOPMODE, SX127X_MODE_SLEEP, 0b11111000, &device->spi_device));
+    sx127x_shadow_invalidate_modem_registers(&device->spi_device);
     ERROR_CHECK(sx127x_append_register(REGOPMODE, modulation, 0b00011111, &device->spi_device));
+    device->active_modem = modulation;
+    device->opmod = SX127X_MODE_SLEEP;
   }
   // enforce DIO mappings for RX and TX
   if (modulation == SX127X_MODULATION_LORA) {

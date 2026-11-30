@@ -541,6 +541,30 @@ void test_cache_multibyte_read() {
   TEST_ASSERT_EQUAL_INT(0b01000000, registers[REGPACKETCONFIG2]);
 }
 
+void test_cache_modem_switch() {
+  // FSK preamble LSB and LoRa ModemConfig3 share the same address
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_preamble_length(8, device));
+
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  registers[REGMODEMCONFIG3] = 0b00000100;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_low_datarate_optimization(true, device));
+  TEST_ASSERT_EQUAL_INT(0b00001100, registers[REGMODEMCONFIG3]);
+
+  // and back
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
+  uint16_t preamble_length;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_get_preamble_length(device, &preamble_length));
+  TEST_ASSERT_EQUAL_INT(8, preamble_length);
+
+  // modem switched using the low level API
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_write_register(REGOPMODE, SX127X_MODULATION_FSK | SX127X_MODE_SLEEP, &device->spi_device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_write_register(REGOPMODE, SX127X_MODULATION_LORA | SX127X_MODE_SLEEP, &device->spi_device));
+  uint8_t value;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_read_register(REGMODEMCONFIG3, &device->spi_device, &value));
+  TEST_ASSERT_EQUAL_INT(0b00001100, value);
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -581,5 +605,6 @@ int main(void) {
   RUN_TEST(test_fsk_ook_rx);
   RUN_TEST(test_lora_low_datarate_optimization);
   RUN_TEST(test_cache_multibyte_read);
+  RUN_TEST(test_cache_modem_switch);
   return UNITY_END();
 }
