@@ -514,7 +514,7 @@ static int split_params(char *input, char *params[]) {
 
 const char SYMBOLS[] = "0123456789ABCDEF";
 
-static int at_util_string2hex(const char *str, uint8_t *output, size_t *output_len) {
+static int at_util_string2hex(const char *str, uint8_t *output, size_t output_capacity, size_t *output_len) {
   size_t len = 0;
   size_t str_len = strlen(str);
   for (size_t i = 0; i < str_len; i++) {
@@ -523,7 +523,7 @@ static int at_util_string2hex(const char *str, uint8_t *output, size_t *output_l
     }
     len++;
   }
-  if (len % 2 != 0) {
+  if (len % 2 != 0 || len / 2 > output_capacity) {
     *output_len = 0;
     return SX127X_ERR_INVALID_ARG;
   }
@@ -577,7 +577,10 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
   // Split command and parameters
   char *cmd_name = strtok(input + 3, "=");
   char *param_str = strtok(NULL, "=");
-  bool is_query = (cmd_name && cmd_name[strlen(cmd_name) - 1] == '?');
+  if (cmd_name == NULL) {
+    return SX127X_ERR_INVALID_ARG;
+  }
+  bool is_query = (cmd_name[strlen(cmd_name) - 1] == '?');
   if (is_query) {
     cmd_name[strlen(cmd_name) - 1] = '\0'; // Remove '?'
   }
@@ -887,7 +890,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     }
     uint8_t message_hex[255];
     size_t message_hex_length;
-    ERROR_CHECK(at_util_string2hex(params[0], message_hex, &message_hex_length));
+    ERROR_CHECK(at_util_string2hex(params[0], message_hex, sizeof(message_hex), &message_hex_length));
     return sx127x_lora_tx_set_for_transmission(message_hex, message_hex_length, device);
   }
 
@@ -904,7 +907,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     }
     uint8_t message_hex[MAX_PACKET_SIZE_FSK_FIXED];
     size_t message_hex_length;
-    ERROR_CHECK(at_util_string2hex(params[0], message_hex, &message_hex_length));
+    ERROR_CHECK(at_util_string2hex(params[0], message_hex, sizeof(message_hex), &message_hex_length));
     if (param_count == 1) {
       return sx127x_fsk_ook_tx_set_for_transmission(message_hex, message_hex_length, device);
     }
@@ -924,7 +927,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     }
     uint8_t message_hex[255];
     size_t message_hex_length;
-    ERROR_CHECK(at_util_string2hex(params[0], message_hex, &message_hex_length));
+    ERROR_CHECK(at_util_string2hex(params[0], message_hex, sizeof(message_hex), &message_hex_length));
     uint32_t interval = atoll(params[1]);
     return sx127x_fsk_ook_tx_start_beacon(message_hex, message_hex_length, interval, device);
   }
@@ -972,7 +975,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
       }
       uint8_t message_hex[255];
       size_t message_hex_length;
-      ERROR_CHECK(at_util_string2hex(params[0], message_hex, &message_hex_length));
+      ERROR_CHECK(at_util_string2hex(params[0], message_hex, sizeof(message_hex), &message_hex_length));
       return sx127x_fsk_ook_set_syncword(message_hex, message_hex_length, device);
     }
   }

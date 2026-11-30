@@ -883,7 +883,7 @@ int sx127x_fsk_ook_tx_set_for_transmission_with_address(const uint8_t *data, uin
  *
  * @param data Data to be transmitted periodically. Can only be changed after beacon stopped.
  * @param data_length Length of data to be transmitted. Cannot exceed 64 bytes.
- * @param interval_ms Period for beacon transmittion in milliseconds. Cannot exceed 255 * 2 * 262 ms = 133620 ms = ~ 2.2 min.
+ * @param interval_ms Period for beacon transmittion in milliseconds. Must be from 1 ms to 255 * 2 * 262 ms = 133620 ms = ~ 2.2 min.
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
@@ -1390,23 +1390,23 @@ int sx127x_fsk_ook_set_temp_monitor(bool enable, sx127x *device);
 int sx127x_fsk_ook_get_raw_temperature(sx127x *device, int8_t *raw_temperature);
 
 /**
- * Low-level API to read single register. No validation is performed
+ * Low-level API to read single register. Only register range is validated
  * @param reg - the register id defined in sx127x_registers.h
  * @param spi_device - wrapper around spi_device. Use device->spi_device.
  * @param result - the result
  * @return int
- *         - SX127X_ERR_INVALID_ARG   on any SPI transfer errors
+ *         - SX127X_ERR_INVALID_ARG   if register is out of range or on any SPI transfer errors
  *         - SX127X_OK                on success
  */
 int sx127x_read_register(int reg, shadow_spi_device_t *spi_device, uint8_t *result);
 
 /**
- * Low-level API to write single register. No validation is performed
+ * Low-level API to write single register. Only register range is validated
  * @param reg - the register id defined in sx127x_registers.h
  * @param value - value to write
  * @param spi_device - wrapper around spi_device. Use device->spi_device.
  * @return int
- *         - SX127X_ERR_INVALID_ARG   on any SPI transfer errors
+ *         - SX127X_ERR_INVALID_ARG   if register is out of range or on any SPI transfer errors
  *         - SX127X_OK                on success
  */
 int sx127x_write_register(int reg, uint8_t value, shadow_spi_device_t *spi_device);
