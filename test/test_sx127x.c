@@ -515,6 +515,32 @@ void test_lora_low_datarate_optimization() {
   }
 }
 
+void test_cache_multibyte_read() {
+  // chip was configured before deep sleep, so nothing is cached yet
+  registers[REGFRFMSB] = 0xD9;
+  registers[REGFRFMID] = 0x40;
+  registers[REGFRFLSB] = 0x00;
+  for (int i = 0; i < 2; i++) {
+    uint64_t frequency;
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_get_frequency(device, &frequency));
+    TEST_ASSERT_EQUAL_INT(869000000, frequency);
+  }
+
+  registers[REGPACKETCONFIG1] = 0b10010000;
+  registers[REGPACKETCONFIG2] = 0b01000111;
+  registers[REGPAYLOADLENGTH_FSK] = 0xFF;
+  sx127x_packet_format_t format;
+  uint16_t max_payload_length;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_get_packet_format(device, &format, &max_payload_length));
+  TEST_ASSERT_EQUAL_INT(SX127X_VARIABLE, format);
+  TEST_ASSERT_EQUAL_INT(2047, max_payload_length);
+  // cached values are used for read-modify-write
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_encoding(SX127X_SCRAMBLED, device));
+  TEST_ASSERT_EQUAL_INT(0b11010000, registers[REGPACKETCONFIG1]);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
+  TEST_ASSERT_EQUAL_INT(0b01000000, registers[REGPACKETCONFIG2]);
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -554,5 +580,6 @@ int main(void) {
   RUN_TEST(test_fsk_ook_beacon);
   RUN_TEST(test_fsk_ook_rx);
   RUN_TEST(test_lora_low_datarate_optimization);
+  RUN_TEST(test_cache_multibyte_read);
   return UNITY_END();
 }

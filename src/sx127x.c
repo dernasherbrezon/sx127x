@@ -129,9 +129,14 @@ int sx127x_shadow_spi_read_registers(int reg, shadow_spi_device_t *spi_device, s
     return code;
   }
 
-  const uint8_t *pointer = ((uint8_t *) result) + (sizeof(uint32_t) - data_length);
-  memcpy(spi_device->shadow_registers + reg, pointer, data_length);
-  memset(spi_device->shadow_registers_sync + reg, SHADOW_CACHED, data_length);
+  // the first register is in the most significant byte of the result, regardless of the host byte order
+  for (size_t i = 0; i < data_length; i++) {
+    if (spi_device->shadow_registers_sync[reg + i] == SHADOW_IGNORE) {
+      continue;
+    }
+    spi_device->shadow_registers[reg + i] = (uint8_t) (*result >> (8 * (data_length - 1 - i)));
+    spi_device->shadow_registers_sync[reg + i] = SHADOW_CACHED;
+  }
   return code;
 #endif
 }
