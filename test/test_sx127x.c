@@ -1,5 +1,8 @@
 #include <stdlib.h>
 #include <sx127x.h>
+#include <sx127x_at.h>
+#include <sx127x_registers.h>
+#include <stdio.h>
 #include <string.h>
 #include "unity.h"
 #include "test_registers.h"
@@ -480,6 +483,38 @@ void test_init_failure() {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_VERSION, sx127x_create(NULL, device));
 }
 
+void test_lora_low_datarate_optimization() {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  // symbol duration is mandatory to be optimized when above 16ms
+  const struct {
+    sx127x_bw_t bandwidth;
+    sx127x_sf_t spreading_factor;
+    bool expected;
+  } cases[] = {
+      {SX127X_BW_7800, SX127X_SF_7, true},      // 16.41ms
+      {SX127X_BW_15600, SX127X_SF_8, true},     // 16.41ms
+      {SX127X_BW_31250, SX127X_SF_9, true},     // 16.38ms
+      {SX127X_BW_62500, SX127X_SF_10, true},    // 16.38ms
+      {SX127X_BW_125000, SX127X_SF_11, true},   // 16.38ms
+      {SX127X_BW_250000, SX127X_SF_12, true},   // 16.38ms
+      {SX127X_BW_125000, SX127X_SF_12, true},   // 32.77ms
+      {SX127X_BW_7800, SX127X_SF_12, true},     // 525ms
+      {SX127X_BW_20800, SX127X_SF_8, false},    // 12.31ms
+      {SX127X_BW_125000, SX127X_SF_10, false},  // 8.19ms
+      {SX127X_BW_250000, SX127X_SF_11, false},  // 8.19ms
+      {SX127X_BW_500000, SX127X_SF_12, false},  // 8.19ms
+  };
+  for (int i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    char message[32];
+    snprintf(message, sizeof(message), "case %d", i);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_set_bandwidth(cases[i].bandwidth, device), message);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_set_spreading_factor(cases[i].spreading_factor, device), message);
+    bool enabled;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_get_low_datarate_optimization(device, &enabled), message);
+    TEST_ASSERT_EQUAL_MESSAGE(cases[i].expected, enabled, message);
+  }
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -518,5 +553,6 @@ int main(void) {
   RUN_TEST(test_fsk_ook_tx);
   RUN_TEST(test_fsk_ook_beacon);
   RUN_TEST(test_fsk_ook_rx);
+  RUN_TEST(test_lora_low_datarate_optimization);
   return UNITY_END();
 }

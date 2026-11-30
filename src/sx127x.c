@@ -293,7 +293,7 @@ sx127x_bw_t sx127x_hz_to_bandwidth(uint32_t bandwidth_hz) {
   }
 }
 
-int sx127x_reload_low_datarate_optimization(sx127x *device) {
+static int sx127x_reload_low_datarate_optimization(sx127x *device) {
   sx127x_bw_t bandwidth_enum;
   ERROR_CHECK(sx127x_lora_get_bandwidth(device, &bandwidth_enum));
   uint32_t bandwidth = sx127x_bandwidth_to_hz(bandwidth_enum);
@@ -302,8 +302,7 @@ int sx127x_reload_low_datarate_optimization(sx127x *device) {
   spreading_factor = (spreading_factor >> 4);
 
   // Section 4.1.1.5
-  uint32_t symbol_duration = 1000 / (bandwidth / (1L << spreading_factor));
-  if (symbol_duration > 16) {
+  if ((1UL << spreading_factor) * 1000UL > 16UL * bandwidth) {
     // force low data rate optimization
     return sx127x_lora_set_low_datarate_optimization(true, device);
   } else {
@@ -1316,7 +1315,7 @@ int sx127x_fsk_ook_tx_start_beacon(const uint8_t *data, uint8_t data_length, uin
   value = 0b00010000;
   ERROR_CHECK(sx127x_shadow_spi_write_register(0x3f, &value, 1, &device->spi_device));
   ERROR_CHECK(sx127x_fsk_ook_tx_set_for_transmission(data, data_length, device));
-  value = 0b00001000;  // beacon on
+  value = 0b00001000; // beacon on
   ERROR_CHECK(sx127x_append_register(REGPACKETCONFIG2, value, 0b11110111, &device->spi_device));
   // start sequencer
   value = 0b10100100;
@@ -1330,7 +1329,7 @@ int sx127x_fsk_ook_tx_stop_beacon(sx127x *device) {
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGSEQCONFIG1, &value, 1, &device->spi_device));
   value = 0b00010000;
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGIRQFLAGS2, &value, 1, &device->spi_device));
-  value = 0b00000000;  // beacon off
+  value = 0b00000000; // beacon off
   return sx127x_append_register(REGPACKETCONFIG2, value, 0b11110111, &device->spi_device);
 }
 
@@ -1756,10 +1755,10 @@ int sx127x_fsk_ook_rx_calibrate(sx127x *device) {
     return SX127X_ERR_INVALID_STATE;
   }
 
-  uint8_t value = 0b01000000;  // ImageCalStart
+  uint8_t value = 0b01000000; // ImageCalStart
   ERROR_CHECK(sx127x_append_register(REGIMAGECAL, value, 0b10111111, &device->spi_device));
 
-  uint8_t calibration_running = 0b00100000;  // ImageCalRunning
+  uint8_t calibration_running = 0b00100000; // ImageCalRunning
   do {
     ERROR_CHECK(sx127x_read_register(REGIMAGECAL, &device->spi_device, &value));
   } while ((value & calibration_running) == calibration_running);
