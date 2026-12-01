@@ -159,6 +159,10 @@ void test_fsk_ook_beacon() {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_STATE, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), 1000, device));
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_FIXED, sizeof(data), device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), 0, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), 133621, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), UINT32_MAX, device));
+
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), 1000, device));
   spi_assert_write(data, sizeof(data));
   TEST_ASSERT_EQUAL_INT(243, registers[0x39]);
@@ -179,6 +183,21 @@ void test_fsk_ook_beacon() {
   TEST_ASSERT_EQUAL_INT(156, registers[0x39]);
   TEST_ASSERT_EQUAL_INT(156, registers[0x3a]);
   TEST_ASSERT_EQUAL_INT(0b00000101, registers[0x38]);
+
+  const uint32_t resolution_us[] = {0, 64, 4100, 262000};
+  for (uint32_t interval_ms = 1; interval_ms <= 133620; interval_ms++) {
+    spi_mock_write(SX127X_OK);
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), interval_ms, device));
+    uint32_t resolution1 = resolution_us[(registers[REGTIMERRESOL] >> 2) & 0b11];
+    uint32_t resolution2 = resolution_us[registers[REGTIMERRESOL] & 0b11];
+    char message[64];
+    snprintf(message, sizeof(message), "interval %u ms", (unsigned int) interval_ms);
+    TEST_ASSERT_TRUE_MESSAGE(registers[REGTIMER1COEF] > 0 && registers[REGTIMER2COEF] > 0, message);
+    int64_t actual_us = (int64_t) resolution1 * registers[REGTIMER1COEF] + (int64_t) resolution2 * registers[REGTIMER2COEF];
+    // precision is limited by the finest timer
+    int64_t error_us = actual_us - (int64_t) interval_ms * 1000;
+    TEST_ASSERT_TRUE_MESSAGE(error_us <= (int64_t) resolution2 && -error_us <= (int64_t) resolution2, message);
+  }
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_stop_beacon(device));
   TEST_ASSERT_EQUAL_INT(0b01000000, registers[0x36]); //stop sequencer
@@ -596,6 +615,15 @@ void test_fsk_ook_tx_opmod() {
   TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_FSK | SX127X_MODE_STANDBY, registers[REGOPMODE]);
 }
 
+void test_modem_switch_before_configuration() {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
+  // FIFO threshold must be written into FSK registers
+  TEST_ASSERT_EQUAL_HEX8(0b00011111, registers[REGFIFOTHRESH]);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_HEX8(0, registers[REGFIFOTHRESH]);
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -639,5 +667,6 @@ int main(void) {
   RUN_TEST(test_cache_modem_switch);
   RUN_TEST(test_get_preamble_length_size);
   RUN_TEST(test_fsk_ook_tx_opmod);
+  RUN_TEST(test_modem_switch_before_configuration);
   return UNITY_END();
 }

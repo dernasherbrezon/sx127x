@@ -70,6 +70,11 @@
 #define FIRST_MODEM_SPECIFIC_REGISTER 0x0d
 #define LAST_MODEM_SPECIFIC_REGISTER 0x3f
 
+// 2 timers * 255 * 262ms
+#define MAX_BEACON_INTERVAL_MS 133620
+// sequencer timer resolutions, indexed by the value of RegTimerResol bits
+static const uint32_t sx127x_timer_resolution_us[] = {0, 64, 4100, 262000};
+
 #define ERROR_CHECK(x)           \
   do {                           \
     int __err_rc = (x);          \
@@ -1290,6 +1295,48 @@ int sx127x_fsk_ook_tx_set_for_transmission_with_address(const uint8_t *data, uin
   return sx127x_fsk_ook_tx_set_for_transmission_with_remaining(packet_length, device);
 }
 
+// beacon interval is the sum of two timers (section 4.2.8.3). Each one is resolution * coefficient
+static void sx127x_fsk_ook_calculate_beacon_timers(uint32_t interval_us, uint8_t *timer_resolution, uint8_t *timer1_coefficient, uint8_t *timer2_coefficient) {
+  // find the finest resolutions which can cover the interval
+  uint8_t timer1 = 1;
+  uint8_t timer2 = 1;
+  while ((timer1 < 3 || timer2 < 3) && interval_us > UINT8_MAX * (sx127x_timer_resolution_us[timer1] + sx127x_timer_resolution_us[timer2])) {
+    if (timer1 == timer2) {
+      timer1++;
+      timer2 = 1;
+    } else {
+      timer2++;
+    }
+  }
+  uint32_t coefficient1;
+  uint32_t coefficient2;
+  if (timer1 == timer2) {
+    // split equally between 2 timers
+    uint32_t total = interval_us / sx127x_timer_resolution_us[timer1];
+    coefficient1 = total / 2;
+    coefficient2 = total - coefficient1;
+  } else {
+    coefficient1 = interval_us / sx127x_timer_resolution_us[timer1];
+    if (coefficient1 > UINT8_MAX) {
+      coefficient1 = UINT8_MAX;
+    }
+    uint32_t remaining = interval_us - coefficient1 * sx127x_timer_resolution_us[timer1];
+    // timer2 resolution found above is the maximum needed. Use finer one if it is enough for the remaining time
+    timer2 = 1;
+    while (remaining > UINT8_MAX * sx127x_timer_resolution_us[timer2]) {
+      timer2++;
+    }
+    coefficient2 = remaining / sx127x_timer_resolution_us[timer2];
+    // both timers must be running for periodic cycling
+    if (coefficient2 == 0) {
+      coefficient2 = 1;
+    }
+  }
+  *timer_resolution = (uint8_t) ((timer1 << 2) | timer2);
+  *timer1_coefficient = (uint8_t) coefficient1;
+  *timer2_coefficient = (uint8_t) coefficient2;
+}
+
 int sx127x_fsk_ook_tx_start_beacon(const uint8_t *data, uint8_t data_length, uint32_t interval_ms, sx127x *device) {
   CHECK_FSK_OOK_MODULATION(device);
   if (device->fsk_ook_format != SX127X_FIXED) {
@@ -1298,58 +1345,14 @@ int sx127x_fsk_ook_tx_start_beacon(const uint8_t *data, uint8_t data_length, uin
   if (data_length > FIFO_SIZE_FSK) {
     return SX127X_ERR_INVALID_ARG;
   }
-
-  float p1 = 0.064f;
-  float p2 = 4.1f;
-  float p3 = 262;
-
-  float timer1_resolution = 0.0f;
-  uint8_t timer1_coefficient = 0;
-  float timer2_resolution = 0.0f;
-  uint8_t timer2_coefficient = 0;
-
-  if (interval_ms <= 255 * p1 * 2) {
-    timer1_resolution = p1;
-    timer2_resolution = p1;
-    timer1_coefficient = (uint8_t) (interval_ms / p1 / 2);
-  } else if (interval_ms <= (255 * p2 + 255 * p1)) {
-    timer1_resolution = p2;
-    timer2_resolution = p1;
-    timer1_coefficient = (uint8_t) (interval_ms / p2);
-  } else if (interval_ms <= 255 * p2 * 2) {
-    timer1_resolution = p2;
-    timer2_resolution = p2;
-    timer1_coefficient = (uint8_t) (interval_ms / p2 / 2);
-  } else if (interval_ms <= (255 * p3 + 255 * p1)) {
-    timer1_resolution = p3;
-    timer2_resolution = p1;
-    timer1_coefficient = (uint8_t) (interval_ms / p3);
-  } else if (interval_ms <= (255 * p3 + 255 * p2)) {
-    timer1_resolution = p3;
-    timer2_resolution = p2;
-    timer1_coefficient = (uint8_t) (interval_ms / p3);
-  } else {
-    timer1_resolution = p3;
-    timer2_resolution = p3;
-    timer1_coefficient = (uint8_t) (interval_ms / p3 / 2);
+  if (interval_ms == 0 || interval_ms > MAX_BEACON_INTERVAL_MS) {
+    return SX127X_ERR_INVALID_ARG;
   }
-  timer2_coefficient = (uint8_t) ((interval_ms - timer1_resolution * timer1_coefficient) / timer2_resolution);
 
-  uint8_t timer_resolution = 0b00000000;
-  if (timer1_resolution == p1) {
-    timer_resolution = 0b00000100;
-  } else if (timer1_resolution == p2) {
-    timer_resolution = 0b00001000;
-  } else {
-    timer_resolution = 0b00001100;
-  }
-  if (timer2_resolution == p1) {
-    timer_resolution += 0b00000001;
-  } else if (timer2_resolution == p2) {
-    timer_resolution += 0b00000010;
-  } else {
-    timer_resolution += 0b00000011;
-  }
+  uint8_t timer_resolution;
+  uint8_t timer1_coefficient;
+  uint8_t timer2_coefficient;
+  sx127x_fsk_ook_calculate_beacon_timers(interval_ms * 1000, &timer_resolution, &timer1_coefficient, &timer2_coefficient);
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGTIMER1COEF, &timer1_coefficient, 1, &device->spi_device));
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGTIMER2COEF, &timer2_coefficient, 1, &device->spi_device));
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGTIMERRESOL, &timer_resolution, 1, &device->spi_device));
