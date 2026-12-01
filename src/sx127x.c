@@ -859,13 +859,15 @@ int sx127x_set_preamble_length(uint16_t value, sx127x *device) {
 }
 
 int sx127x_get_preamble_length(sx127x *device, uint16_t *value) {
+  uint32_t raw;
   if (device->active_modem == SX127X_MODULATION_LORA) {
-    ERROR_CHECK(sx127x_shadow_spi_read_registers(REGPREAMBLEMSB, &device->spi_device, 2, (uint32_t *) value));
+    ERROR_CHECK(sx127x_shadow_spi_read_registers(REGPREAMBLEMSB, &device->spi_device, 2, &raw));
   } else if (device->active_modem == SX127X_MODULATION_FSK || device->active_modem == SX127X_MODULATION_OOK) {
-    ERROR_CHECK(sx127x_shadow_spi_read_registers(REGPREAMBLEMSB_FSK, &device->spi_device, 2, (uint32_t *) value));
+    ERROR_CHECK(sx127x_shadow_spi_read_registers(REGPREAMBLEMSB_FSK, &device->spi_device, 2, &raw));
   } else {
     return SX127X_ERR_INVALID_ARG;
   }
+  *value = raw;
   return SX127X_OK;
 }
 

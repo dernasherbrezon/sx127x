@@ -565,6 +565,17 @@ void test_cache_modem_switch() {
   TEST_ASSERT_EQUAL_INT(0b00001100, value);
 }
 
+void test_get_preamble_length_size() {
+  struct {
+    uint16_t value;
+    uint16_t guard;
+  } result = {.value = 0, .guard = 0xBEEF};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_preamble_length(0x1234, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_get_preamble_length(device, &result.value));
+  TEST_ASSERT_EQUAL_HEX16(0x1234, result.value);
+  TEST_ASSERT_EQUAL_HEX16(0xBEEF, result.guard);
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -606,5 +617,6 @@ int main(void) {
   RUN_TEST(test_lora_low_datarate_optimization);
   RUN_TEST(test_cache_multibyte_read);
   RUN_TEST(test_cache_modem_switch);
+  RUN_TEST(test_get_preamble_length_size);
   return UNITY_END();
 }
