@@ -174,7 +174,7 @@ int dump_fsk_registers(const uint8_t *regs) {
       break;
   }
   printf("0x0e: RegRssiConfig\n");
-  printf("\tRssiOffset=%d\n", (regs[0x0e] & 0b11111000) >> 3);
+  printf("\tRssiOffset=%d\n", ((regs[0x0e] >> 3) ^ 0x10) - 0x10);
   printf("\tRssiSmoothing=%d\n", (regs[0x0e] & 0b111));
   printf("0x0f: RegRssiCollision\n");
   printf("\tRssiCollisionThreshold=%d\n", (regs[0x0f]));

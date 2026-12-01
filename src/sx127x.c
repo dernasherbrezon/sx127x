@@ -1647,8 +1647,9 @@ int sx127x_fsk_ook_rx_set_rssi_config(sx127x_rssi_smoothing_t smoothing, int8_t 
   if (offset < -16 || offset > 15) {
     return SX127X_ERR_INVALID_ARG;
   }
-  uint8_t value = (offset << 3) | smoothing;
-  return sx127x_shadow_spi_write_register(REGRSSICONFIG, &value, 1, &device->spi_device);
+  // cast before shifting: left shift of a negative value is undefined behaviour
+  uint8_t value = (uint8_t) (((uint8_t) offset << 3) | smoothing);
+  return sx127x_shadow_spi_write_register(REGRSSICONFIG,&value, 1, &device->spi_device);
 }
 
 int sx127x_fsk_ook_rx_get_rssi_config(sx127x *device, sx127x_rssi_smoothing_t *smoothing, int8_t *offset) {
@@ -1656,7 +1657,8 @@ int sx127x_fsk_ook_rx_get_rssi_config(sx127x *device, sx127x_rssi_smoothing_t *s
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(REGRSSICONFIG, &device->spi_device, &raw));
   *smoothing = raw & 0b111;
-  *offset = (int8_t) (raw >> 3);
+  // sign-extend the 5-bit two's complement field
+  *offset = (int8_t) (((raw >> 3) ^ 0x10) - 0x10);
   return SX127X_OK;
 }
 

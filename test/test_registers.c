@@ -100,6 +100,16 @@ void test_registers_fsk_ook(sx127x *device) {
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_8, smoothing, "invalid smoothing");
   TEST_ASSERT_EQUAL_INT_MESSAGE(0, offset, "invalid offset");
 
+  // offset is a signed 5-bit field. check the whole range survives a round trip
+  for (int8_t expected = -16; expected <= 15; expected++) {
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_fsk_ook_rx_set_rssi_config(SX127X_8, expected, device), "unable to sx127x_fsk_ook_rx_set_rssi_config");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_fsk_ook_rx_get_rssi_config(device, &smoothing, &offset), "unable to sx127x_fsk_ook_rx_get_rssi_config");
+    TEST_ASSERT_EQUAL_MESSAGE(SX127X_8, smoothing, "invalid smoothing");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(expected, offset, "invalid offset");
+  }
+  // restore the value expected by the register dump checks
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_fsk_ook_rx_set_rssi_config(SX127X_8, 0, device), "unable to sx127x_fsk_ook_rx_set_rssi_config");
+
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_fsk_ook_rx_set_collision_restart(true, 10, device), "unable to sx127x_fsk_ook_rx_set_collision_restart");
   bool enable;
   uint8_t threshold;
