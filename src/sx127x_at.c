@@ -1008,7 +1008,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
       if (param_count != 1) {
         return SX127X_ERR_INVALID_ARG;
       }
-      sx127x_packet_encoding_t value = parse_crc(params[0]);
+      sx127x_crc_type_t value = parse_crc(params[0]);
       if (value == -1) {
         return SX127X_ERR_INVALID_ARG;
       }
@@ -1086,7 +1086,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
       if (param_count != 2) {
         return SX127X_ERR_INVALID_ARG;
       }
-      sx127x_fsk_data_shaping_t value = parse_ook_data_shaping(params[0]);
+      sx127x_ook_data_shaping_t value = parse_ook_data_shaping(params[0]);
       sx127x_pa_ramp_t pa_ramp = parse_pa_ramp(params[1]);
       if (value == -1 || pa_ramp == -1) {
         return SX127X_ERR_INVALID_ARG;
