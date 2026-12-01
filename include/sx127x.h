@@ -729,7 +729,7 @@ int sx127x_lora_rx_get_packet_snr(sx127x *device, float *snr);
 
 /**
  * @brief Compensate reference oscillator drift. The frequency error should be calculated as follows: send the LoRa message at the known stable frequency, get the frequency error on receiver. Please note the frequency should be manually adjusted and configured using sx127x_set_frequency function
- * @param frequency_error The frequency error as measured at the receiver. Just make sure transmitter has stable oscillator before the measurement.
+ * @param frequency_error The frequency error as measured at the receiver. Just make sure transmitter has stable oscillator before the measurement. The correction register is signed 8 bit, so the supported range is approximately -134..+133 ppm of the configured frequency.
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid

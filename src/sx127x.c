@@ -1224,7 +1224,13 @@ int sx127x_lora_set_ppm_offset(int32_t frequency_error, sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_LORA);
   uint64_t frequency;
   ERROR_CHECK(sx127x_get_frequency(device, &frequency));
-  uint8_t value = (uint8_t) (0.95f * ((float) frequency_error / ((double) frequency / 1E6)));
+  double ppm = 0.95 * (double) frequency_error / ((double) frequency / 1E6);
+  // register is signed 8 bit. Written this way so that NaN is rejected too
+  if (!(ppm >= INT8_MIN && ppm <= INT8_MAX)) {
+    return SX127X_ERR_INVALID_ARG;
+  }
+  // converting negative floating point value straight to unsigned integer is undefined behaviour
+  uint8_t value = (uint8_t) (int8_t) ppm;
   return sx127x_shadow_spi_write_register(0x27, &value, 1, &device->spi_device);
 }
 
@@ -1234,7 +1240,9 @@ int sx127x_lora_get_ppm_offset(sx127x *device, int32_t *frequency_error) {
   ERROR_CHECK(sx127x_get_frequency(device, &frequency));
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(0x27, &device->spi_device, &raw));
-  *frequency_error = (int32_t) (((double) frequency * (double) raw) / (0.95 * 1E6));
+  // two's complement
+  int ppm = raw < 128 ? raw : raw - 256;
+  *frequency_error = (int32_t) (((double) frequency * ppm) / (0.95 * 1E6));
   return SX127X_OK;
 }
 

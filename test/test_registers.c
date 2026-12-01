@@ -284,6 +284,18 @@ void test_registers_lora(sx127x *device) {
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_get_ppm_offset(device, &frequency_error), "unable to sx127x_lora_get_ppm_offset");
   TEST_ASSERT_EQUAL_INT_MESSAGE(3655, frequency_error, "invalid frequency_error");
 
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_set_ppm_offset(-4000, device), "unable to sx127x_lora_set_ppm_offset");
+  uint8_t ppm_raw;
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_read_register(0x27, &device->spi_device, &ppm_raw), "unable to sx127x_read_register");
+  TEST_ASSERT_EQUAL_HEX8_MESSAGE(0xFC, ppm_raw, "invalid ppm register");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_get_ppm_offset(device, &frequency_error), "unable to sx127x_lora_get_ppm_offset");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(-3655, frequency_error, "invalid frequency_error");
+
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_ERR_INVALID_ARG, sx127x_lora_set_ppm_offset(200000, device), "positive overflow accepted");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_ERR_INVALID_ARG, sx127x_lora_set_ppm_offset(-200000, device), "negative overflow accepted");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_read_register(0x27, &device->spi_device, &ppm_raw), "unable to sx127x_read_register");
+  TEST_ASSERT_EQUAL_HEX8_MESSAGE(0xFC, ppm_raw, "rejected value modified register");
+
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_rx_set_lna_gain(SX127X_LNA_GAIN_AUTO, device), "unable to sx127x_rx_set_lna_gain");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_rx_get_lna_gain(device, &lna_gain), "unable to sx127x_rx_get_lna_gain");
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_LNA_GAIN_AUTO, lna_gain, "invalid lna_gain");
