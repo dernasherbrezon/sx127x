@@ -1,0 +1,80 @@
+#include <stdlib.h>
+#include <string.h>
+#include <sx127x.h>
+#include <sx127x_at.h>
+
+#include "sx127x_mock_spi.h"
+#include "unity.h"
+
+sx127x *device = NULL;
+uint8_t *registers = NULL;
+uint8_t registers_length = 255;
+
+static int at_command(const char *command) {
+  static char input[8192];
+  static char output[1024];
+  snprintf(input, sizeof(input), "%s", command);
+  output[0] = '\0';
+  return sx127x_at_handler(device, input, output, sizeof(output));
+}
+
+static int at_command_with_hex(const char *prefix, size_t bytes) {
+  static char command[8192];
+  size_t offset = snprintf(command, sizeof(command), "%s", prefix);
+  memset(command + offset, 'A', bytes * 2);
+  command[offset + bytes * 2] = '\0';
+  spi_mock_write(SX127X_OK);
+  return at_command(command);
+}
+
+void test_at_invalid_input() {
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+"));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+="));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+REG?=200"));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+REG?=-1"));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+REG=113,1"));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+REG?=112"));
+
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+OPMOD=SX127X_MODE_STANDBY,SX127X_MODULATION_LORA"));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command_with_hex("AT+LORATX=", 255));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command_with_hex("AT+LORATX=", 256));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command_with_hex("AT+LORATX=", 2000));
+
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+OPMOD=SX127X_MODE_STANDBY,SX127X_MODULATION_FSK"));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+FSKPKT=SX127X_FIXED,2047"));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command_with_hex("AT+FSKTX=", 2047));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command_with_hex("AT+FSKTX=", 2048));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command_with_hex("AT+FSKSW=", 8));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command_with_hex("AT+FSKSW=", 300));
+  static char beacon[700] = "AT+FSKBCN=";
+  memset(beacon + 10, 'A', 600);
+  strcpy(beacon + 610, ",1000");
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command(beacon));
+}
+
+void tearDown() {
+  if (device != NULL) {
+    free(device);
+    device = NULL;
+  }
+  if (registers != NULL) {
+    free(registers);
+    registers = NULL;
+  }
+}
+
+void setUp() {
+  registers = (uint8_t *) malloc(registers_length * sizeof(uint8_t));
+  memset(registers, 0, registers_length);
+  spi_mock_registers(registers, SX127X_OK);
+  device = malloc(sizeof(struct sx127x_t));
+  registers[0x42] = SX1276_VERSION;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
+  spi_mock_write(SX127X_OK);
+}
+
+int main(void) {
+  UNITY_BEGIN();
+  RUN_TEST(test_at_invalid_input);
+  return UNITY_END();
+}

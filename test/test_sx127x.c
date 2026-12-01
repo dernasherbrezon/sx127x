@@ -1,6 +1,5 @@
 #include <stdlib.h>
 #include <sx127x.h>
-#include <sx127x_at.h>
 #include <sx127x_registers.h>
 #include <stdio.h>
 #include <string.h>

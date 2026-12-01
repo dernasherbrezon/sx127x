@@ -204,6 +204,9 @@ int sx127x_write_register(int reg, uint8_t value, shadow_spi_device_t *spi_devic
 }
 
 int sx127x_read_register(int reg, shadow_spi_device_t *spi_device, uint8_t *result) {
+  if (reg < 0 || reg >= MAX_NUMBER_OF_REGISTERS) {
+    return SX127X_ERR_INVALID_ARG;
+  }
 #ifdef CONFIG_SX127X_DISABLE_SPI_CACHE
   uint32_t value;
   ERROR_CHECK(sx127x_spi_read_registers(reg, spi_device->spi_device, 1, &value));
