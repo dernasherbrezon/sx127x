@@ -177,10 +177,9 @@ public class LoraTest {
 	@Test
 	public void testFhss() {
 		long[] frequencies = new long[3];
-		frequencies[0] = frequency + 500000;
-		frequencies[1] = frequency + 1000000;
-		frequencies[2] = frequency;
-		String message = createRandom(2);
+		frequencies[0] = frequency;
+		frequencies[1] = frequency + 500000;
+		frequencies[2] = frequency + 1000000;
 		rx.sx127x_lora_reset_fifo();
 		rx.sx127x_lora_set_frequency_hopping(new FhssConfig(5, frequencies));
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
@@ -192,9 +191,15 @@ public class LoraTest {
 		sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
 		tx.sx127x_lora_set_frequency_hopping(new FhssConfig(5, frequencies));
+
+		String message = createRandom(2);
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
-
+		LoraTest.assertFrames(rx, message);
+		
+		message = createRandom(2);
+		tx.sx127x_lora_tx_set_for_transmission(message);
+		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 		LoraTest.assertFrames(rx, message);
 	}
 

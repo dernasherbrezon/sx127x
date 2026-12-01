@@ -533,6 +533,182 @@ void test_lora_low_datarate_optimization() {
   }
 }
 
+// conversion into register value can be off by one frequency step (61 Hz)
+#define TEST_ASSERT_FREQUENCY(expected, actual) TEST_ASSERT_INT_WITHIN(62, expected, actual)
+
+#define SX127X_IRQ_FLAG_FHSSCHANGECHANNEL 0b00000010
+#define SX127X_IRQ_FLAG_TXDONE 0b00001000
+#define SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR 0b00100000
+#define SX127X_IRQ_FLAG_RXDONE 0b01000000
+
+static uint64_t chip_frequency() {
+  uint64_t raw = ((uint64_t) registers[REGFRFMSB] << 16) | ((uint64_t) registers[REGFRFMID] << 8) | registers[REGFRFLSB];
+  return (raw * 32000000) >> 19;
+}
+
+static void simulate_lora_interrupt(uint8_t irq_flags) {
+  registers[REGIRQFLAGS] = irq_flags;
+  sx127x_handle_interrupt(device);
+}
+
+void test_lora_fhss_hopping() {
+  uint64_t frequencies[] = {868000000, 868500000, 869000000};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 3, device));
+  TEST_ASSERT_EQUAL_INT(5, registers[REGHOPPERIOD]);
+  // channel 0 is configured immediately
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+
+  // the first interrupt is raised at the start of the packet
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868500000, chip_frequency());
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(869000000, chip_frequency());
+  // the list is repeated
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868500000, chip_frequency());
+}
+
+static uint64_t frequency_in_callback = 0;
+static int callback_invoked = 0;
+
+static void fhss_tx_callback(void *ctx) {
+  frequency_in_callback = chip_frequency();
+  callback_invoked++;
+}
+
+static void fhss_rx_callback(void *ctx, uint8_t *data, uint16_t data_length) {
+  frequency_in_callback = chip_frequency();
+  callback_invoked++;
+}
+
+// move the chip away from channel 0 as if the packet was in progress
+static void fhss_hop_to_channel2() {
+  for (int i = 0; i < 3 && chip_frequency() < 868900000; i++) {
+    simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  }
+  TEST_ASSERT_FREQUENCY(869000000, chip_frequency());
+  frequency_in_callback = 0;
+  callback_invoked = 0;
+}
+
+void test_lora_fhss_channel0() {
+  uint64_t frequencies[] = {868000000, 868500000, 869000000};
+  uint8_t payload[] = {0xCA, 0xFE};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 3, device));
+  sx127x_tx_set_callback(fhss_tx_callback, device, device);
+  sx127x_rx_set_callback(fhss_rx_callback, device, device);
+
+  // tx done. Channel 0 is configured before the callback, so the callback can start the next transmission
+  fhss_hop_to_channel2();
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_TXDONE);
+  TEST_ASSERT_EQUAL_INT(1, callback_invoked);
+  TEST_ASSERT_FREQUENCY(868000000, frequency_in_callback);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+  // the next packet hops through the list from the beginning
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868500000, chip_frequency());
+
+  // rx done
+  fhss_hop_to_channel2();
+  registers[REGRXNBBYTES] = sizeof(payload);
+  spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_RXDONE);
+  TEST_ASSERT_EQUAL_INT(1, callback_invoked);
+  TEST_ASSERT_FREQUENCY(868000000, frequency_in_callback);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+
+  // rx done together with the last hop. Channel 0 wins
+  fhss_hop_to_channel2();
+  registers[REGRXNBBYTES] = sizeof(payload);
+  spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_RXDONE | SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_EQUAL_INT(1, callback_invoked);
+  TEST_ASSERT_FREQUENCY(868000000, frequency_in_callback);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+
+  // crc error. No callback, but the chip still returns to channel 0
+  fhss_hop_to_channel2();
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_RXDONE | SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR);
+  TEST_ASSERT_EQUAL_INT(0, callback_invoked);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+  // the next packet hops through the list from the beginning
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(868500000, chip_frequency());
+}
+
+void test_lora_fhss_disabled() {
+  uint64_t frequencies[] = {868000000, 868500000, 869000000};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  sx127x_tx_set_callback(fhss_tx_callback, device, device);
+  sx127x_rx_set_callback(fhss_rx_callback, device, device);
+  callback_invoked = 0;
+
+  // never enabled: the frequency is not touched, but callbacks work
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(869500000, device));
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR);
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_TXDONE);
+  TEST_ASSERT_EQUAL_INT(1, callback_invoked);
+  TEST_ASSERT_FREQUENCY(869500000, chip_frequency());
+
+  // enabled and then disabled
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 3, device));
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+  // NULL and zero length are ignored when disabling
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(0, NULL, 0, device));
+  TEST_ASSERT_EQUAL_INT(0, registers[REGHOPPERIOD]);
+  TEST_ASSERT_EQUAL_INT(0, device->frequencies_length);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(869500000, device));
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR);
+  TEST_ASSERT_FREQUENCY(869500000, chip_frequency());
+  callback_invoked = 0;
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_TXDONE);
+  TEST_ASSERT_EQUAL_INT(1, callback_invoked);
+  TEST_ASSERT_FREQUENCY(869500000, frequency_in_callback);
+  TEST_ASSERT_FREQUENCY(869500000, chip_frequency());
+
+  // disabled while frequencies are still set by the user: previous list is not used anymore
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 3, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(0, frequencies, 3, device));
+  TEST_ASSERT_EQUAL_INT(0, device->frequencies_length);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(869500000, device));
+  simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
+  TEST_ASSERT_FREQUENCY(869500000, chip_frequency());
+}
+
+void test_lora_fhss_invalid_channel0() {
+  uint64_t frequencies[] = {868000000};
+  uint64_t invalid[] = {1};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 1, device));
+
+  // channel 0 is out of the supported range
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_lora_set_frequency_hopping(6, invalid, 1, device));
+  // missing frequencies
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_lora_set_frequency_hopping(6, NULL, 1, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_lora_set_frequency_hopping(6, frequencies, 0, device));
+  // wrong modulation
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_STATE, sx127x_lora_set_frequency_hopping(6, frequencies, 1, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+
+  // previous configuration is not changed
+  TEST_ASSERT_EQUAL_INT(5, registers[REGHOPPERIOD]);
+  TEST_ASSERT_EQUAL_PTR(frequencies, device->frequencies);
+  TEST_ASSERT_EQUAL_INT(1, device->frequencies_length);
+  TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
+}
+
 void test_cache_multibyte_read() {
   // chip was configured before deep sleep, so nothing is cached yet
   registers[REGFRFMSB] = 0xD9;
@@ -658,6 +834,10 @@ int main(void) {
   RUN_TEST(test_lora_tx);
   RUN_TEST(test_lora_rx);
   RUN_TEST(test_lora_cad);
+  RUN_TEST(test_lora_fhss_hopping);
+  RUN_TEST(test_lora_fhss_channel0);
+  RUN_TEST(test_lora_fhss_disabled);
+  RUN_TEST(test_lora_fhss_invalid_channel0);
   RUN_TEST(test_fsk_ook_tx);
   RUN_TEST(test_fsk_ook_beacon);
   RUN_TEST(test_fsk_ook_rx);

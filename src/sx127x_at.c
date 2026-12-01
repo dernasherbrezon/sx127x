@@ -1340,17 +1340,24 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
         return SX127X_ERR_INVALID_ARG;
       }
       uint8_t period = atoi(params[0]);
-      frequencies_length = param_count - 1;
-      if (frequencies_length > 0 && frequencies != NULL) {
-        free(frequencies);
-      }
-      if (frequencies_length > 0) {
-        frequencies = malloc(sizeof(uint64_t) * frequencies_length);
-        for (int i = 0; i < frequencies_length; i++) {
-          frequencies[i] = atoll(params[i + 1]);
+      uint8_t new_length = param_count - 1;
+      uint64_t *new_frequencies = NULL;
+      if (new_length > 0) {
+        new_frequencies = malloc(sizeof(uint64_t) * new_length);
+        for (int i = 0; i < new_length; i++) {
+          new_frequencies[i] = atoll(params[i + 1]);
         }
       }
-      return sx127x_lora_set_frequency_hopping(period, frequencies, frequencies_length, device);
+      int code = sx127x_lora_set_frequency_hopping(period, new_frequencies, new_length, device);
+      if (code != SX127X_OK) {
+        // the device still uses the previous list
+        free(new_frequencies);
+        return code;
+      }
+      free(frequencies);
+      frequencies = new_frequencies;
+      frequencies_length = new_length;
+      return SX127X_OK;
     }
   }
 

@@ -52,6 +52,20 @@ void test_at_invalid_input() {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command(beacon));
 }
 
+void test_at_frequency_hopping() {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+OPMOD=SX127X_MODE_STANDBY,SX127X_MODULATION_LORA"));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+FREQHOP=5,868000000,868500000"));
+  TEST_ASSERT_EQUAL_INT(2, device->frequencies_length);
+  TEST_ASSERT_EQUAL_INT(868500000, device->frequencies[1]);
+  // rejected configuration keeps the previous list
+  uint64_t *previous = device->frequencies;
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+FREQHOP=5,1"));
+  TEST_ASSERT_EQUAL_PTR(previous, device->frequencies);
+  TEST_ASSERT_EQUAL_INT(868500000, device->frequencies[1]);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+FREQHOP=0"));
+  TEST_ASSERT_EQUAL_INT(0, device->frequencies_length);
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -76,5 +90,6 @@ void setUp() {
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_at_invalid_input);
+  RUN_TEST(test_at_frequency_hopping);
   return UNITY_END();
 }

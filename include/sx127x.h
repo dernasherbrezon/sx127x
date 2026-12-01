@@ -604,9 +604,11 @@ int sx127x_lora_get_implicit_header(sx127x *device, sx127x_implicit_header_t *he
 /**
  * @brief Configure frequency hopping for TX and RX. Frequency hopping spread spectrum (FHSS) is typically employed when the duration of a single packet could exceed
 regulatory requirements relating to the maximum permissible channel dwell time.
+ * Every packet starts on channel 0, which is frequencies[0]. The driver configures it immediately and returns to it after the packet is sent or received, including packets with an invalid CRC.
+ * @note There is no need to call sx127x_set_frequency. Frequency configured using it will be overwritten while frequency hopping is enabled.
  *
- * @param period Symbol periods between frequency hops.
- * @param frequencies Set of predefined frequencies. Should be the same on RX and TX
+ * @param period Symbol periods between frequency hops. 0 disables frequency hopping
+ * @param frequencies Frequencies of channel 0, 1, 2 and so on. The list is repeated if the packet requires more channels. Should be the same on RX and TX. The array is not copied, so it must stay valid while frequency hopping is enabled
  * @param frequencies_length Size of predefined frequencies
  * @param device Pointer to variable to hold the device handle
  * @return

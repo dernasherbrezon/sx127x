@@ -562,6 +562,15 @@ int sx127x_lora_rx_read_payload(sx127x *device) {
   return sx127x_shadow_spi_read_buffer(REGFIFO, device->packet, device->expected_packet_length, &device->spi_device);
 }
 
+// every packet starts on channel 0, so return to it once the current packet is over
+static void sx127x_lora_reset_hop_channel(sx127x *device) {
+  if (device->frequencies_length == 0) {
+    return;
+  }
+  device->current_frequency = 0;
+  ERROR_CHECK_NOCODE(sx127x_set_frequency(device->frequencies[0], device));
+}
+
 void sx127x_lora_handle_interrupt(sx127x *device) {
   uint8_t value;
   ERROR_CHECK_NOCODE(sx127x_read_register(REGIRQFLAGS, &device->spi_device, &value));
@@ -573,19 +582,19 @@ void sx127x_lora_handle_interrupt(sx127x *device) {
     return;
   }
   if ((value & SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR) != 0) {
-    device->current_frequency = 0;
+    sx127x_lora_reset_hop_channel(device);
     return;
   }
   if ((value & SX127X_IRQ_FLAG_RXDONE) != 0) {
+    sx127x_lora_reset_hop_channel(device);
     if (sx127x_lora_rx_read_payload(device) == SX127X_OK && device->rx_callback != NULL) {
       device->rx_callback(device->rx_callback_ctx, device->packet, device->expected_packet_length);
     }
     device->expected_packet_length = 0;
-    device->current_frequency = 0;
     return;
   }
   if ((value & SX127X_IRQ_FLAG_TXDONE) != 0) {
-    device->current_frequency = 0;
+    sx127x_lora_reset_hop_channel(device);
     if (device->tx_callback != NULL) {
       device->tx_callback(device->tx_callback_ctx);
     }
@@ -593,7 +602,7 @@ void sx127x_lora_handle_interrupt(sx127x *device) {
   }
   // always last because if message was sent or received,
   // then no need to change freq
-  if ((value & SX127X_IRQ_FLAG_FHSSCHANGECHANNEL) != 0) {
+  if ((value & SX127X_IRQ_FLAG_FHSSCHANGECHANNEL) != 0 && device->frequencies_length != 0) {
     if (device->current_frequency >= device->frequencies_length) {
       device->current_frequency = 0;
     }
@@ -620,6 +629,7 @@ int sx127x_create(void *spi_device, sx127x *result) {
   result->spi_device.shadow_registers_sync[REGFIFORXCURRENTADDR] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGRSSIVALUE_FSK] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGIRQFLAGS] = SHADOW_IGNORE;
+  result->spi_device.shadow_registers_sync[REGHOPCHANNEL] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGRXNBBYTES] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGPKTSNRVALUE] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGPKTRSSIVALUE] = SHADOW_IGNORE;
@@ -947,12 +957,17 @@ int sx127x_lora_get_implicit_header(sx127x *device, sx127x_implicit_header_t *he
 
 int sx127x_lora_set_frequency_hopping(uint8_t period, uint64_t *frequencies, uint8_t frequencies_length, sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_LORA);
-  if (period != 0 && (frequencies == NULL || frequencies_length == 0)) {
-    return SX127X_ERR_INVALID_ARG;
+  if (period != 0) {
+    if (frequencies == NULL || frequencies_length == 0) {
+      return SX127X_ERR_INVALID_ARG;
+    }
+    // the next packet starts on channel 0
+    ERROR_CHECK(sx127x_set_frequency(frequencies[0], device));
   }
+  ERROR_CHECK(sx127x_shadow_spi_write_register(REGHOPPERIOD, &period, 1, &device->spi_device));
   device->frequencies = frequencies;
-  device->frequencies_length = frequencies_length;
-  return sx127x_shadow_spi_write_register(REGHOPPERIOD, &period, 1, &device->spi_device);
+  device->frequencies_length = period == 0 ? 0 : frequencies_length;
+  return SX127X_OK;
 }
 
 int sx127x_lora_get_frequency_hopping(sx127x *device, uint8_t *period) {
@@ -1052,7 +1067,9 @@ void sx127x_reset(sx127x *device) {
   device->expected_packet_length = 0;
   device->active_modem = SX127X_MODULATION_FSK;
   device->opmod = SX127X_MODE_STANDBY;
-
+  device->frequencies = NULL;
+  device->frequencies_length = 0;
+  device->current_frequency = 0;
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   for (size_t i = 0; i < MAX_NUMBER_OF_REGISTERS; i++) {
     if (device->spi_device.shadow_registers_sync[i] == SHADOW_CACHED) {
