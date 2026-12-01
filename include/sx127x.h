@@ -765,10 +765,10 @@ int sx127x_rx_get_frequency_error(sx127x *device, int32_t *frequency_error);
  * @brief Set output power for transmittion.
  *
  * Set reasonable overload current protection (OCP) based on table 6 from section 2.5.1:
- * 20dbm -> 120mA.
- * 2 ~ 17dbm -> 87mA.
- * 7 ~ 15dbm -> 29dbm.
- * -4 ~ 7dbm -> 20mA.
+ * Typical consumption is taken from table 6 from section 2.5.1 and OCP is set above it:
+ * PA_BOOST 20dbm (typical 120mA) -> 140mA.
+ * PA_BOOST 2 ~ 17dbm (typical 87mA) -> 100mA.
+ * RFO -4 ~ 15dbm -> 45mA (minimum OCP supported by the chip).
  *
  * @param pin Which pin to use. sx127x supports: RFO and PA_BOOST.
  * @param power Output power in dbm. When using RFO pin supported range is from -4 to 15dbm. When using PA_BOOST range is from 2 to 17dbm. And also 20dbm for high power output. See section 5.4.3.
@@ -794,7 +794,7 @@ int sx127x_tx_get_pa_config(sx127x *device, sx127x_pa_pin_t *pin, int *power);
  * @brief Configure overload current protection (OCP) for PA.
  *
  * @param onoff Enable or disable OCP
- * @param milliamps Maximum current in milliamps
+ * @param milliamps Maximum current in milliamps. Value is rounded up to the nearest supported step (5mA up to 120mA, 10mA above).
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid

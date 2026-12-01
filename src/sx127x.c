@@ -1100,12 +1100,13 @@ int sx127x_tx_set_pa_config(sx127x_pa_pin_t pin, int power, sx127x *device) {
   int reg = device->chip_version == SX1276_VERSION ? SX1276_REGPADAC : SX1272_REGPADAC;
   ERROR_CHECK(sx127x_shadow_spi_write_register(reg, data, 1, &device->spi_device));
   uint8_t max_current;
-  // according to 2.5.1. Power Consumption
+  // typical consumption from 2.5.1. Power Consumption is 120mA @ 20dBm, 87mA @ 17dBm.
+  // OCP limit must be above typical consumption, otherwise PA can be throttled
   if (pin == SX127X_PA_PIN_BOOST) {
     if (power == 20) {
-      max_current = 120;
+      max_current = 140;
     } else {
-      max_current = 87;
+      max_current = 100;
     }
   } else {
     max_current = 45;
@@ -1159,10 +1160,11 @@ int sx127x_tx_set_ocp(bool enable, uint8_t max_current, sx127x *device) {
   }
   uint8_t value;
   // 5.4.4. Over Current Protection
+  // round up so that the actual limit is never below the requested one
   if (max_current <= 120) {
-    value = (max_current - 45) / 5;
+    value = (max_current - 45 + 4) / 5;
   } else if (max_current <= 240) {
-    value = (max_current + 30) / 10;
+    value = (max_current + 30 + 9) / 10;
   } else {
     value = 27;
   }
@@ -1183,6 +1185,8 @@ int sx127x_tx_get_ocp(sx127x *device, bool *enable, uint8_t *milliamps) {
     } else {
       *milliamps = 240;
     }
+  } else {
+    *milliamps = 0;
   }
   return SX127X_OK;
 }
