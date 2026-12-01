@@ -576,6 +576,26 @@ void test_get_preamble_length_size() {
   TEST_ASSERT_EQUAL_HEX16(0xBEEF, result.guard);
 }
 
+void test_fsk_ook_tx_opmod() {
+  // switch between FSK and OOK
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_OOK, device));
+  TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_OOK | SX127X_MODE_STANDBY, registers[REGOPMODE]);
+  TEST_ASSERT_EQUAL_HEX8(0b10010000, registers[REGSEQCONFIG1]);
+
+  // switch from LoRa
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_FSK | SX127X_MODE_SLEEP, registers[REGOPMODE]);
+  TEST_ASSERT_EQUAL_HEX8(0b10010000, registers[REGSEQCONFIG1]);
+  TEST_ASSERT_EQUAL_HEX8(0b10011111, registers[REGFIFOTHRESH]);
+
+  // sequencer cannot be started from RX
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_FSK | SX127X_MODE_STANDBY, registers[REGOPMODE]);
+}
+
 void tearDown() {
   if (device != NULL) {
     free(device);
@@ -618,5 +638,6 @@ int main(void) {
   RUN_TEST(test_cache_multibyte_read);
   RUN_TEST(test_cache_modem_switch);
   RUN_TEST(test_get_preamble_length_size);
+  RUN_TEST(test_fsk_ook_tx_opmod);
   return UNITY_END();
 }

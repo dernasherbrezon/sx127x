@@ -453,7 +453,7 @@ int sx127x_fsk_ook_get_rssi(sx127x *device) {
   return SX127X_OK;
 }
 
-void sx127x_fsk_ook_reset_state(sx127x *device) {
+static void sx127x_fsk_ook_reset_state(sx127x *device) {
   device->expected_packet_length = 0;
   device->fsk_ook_packet_sent_received = 0;
   device->fsk_rssi = 0;
@@ -479,6 +479,8 @@ void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
   }
   if ((irq & SX127X_FSK_IRQ_PACKET_SENT) != 0) {
     sx127x_fsk_ook_reset_state(device);
+    // tx sequencer will go back to standby
+    device->opmod = SX127X_MODE_STANDBY;
     if (device->tx_callback != NULL) {
       device->tx_callback(device->tx_callback_ctx);
     }
@@ -488,6 +490,8 @@ void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
     if ((irq & SX127X_FSK_IRQ_FIFO_EMPTY) != 0) {
       // TX sequencer clears PACKET_SENT IRQ so only FIFO_EMPTY interrupt can be used to detect if message was actually sent
       sx127x_fsk_ook_reset_state(device);
+      // tx sequencer will go back to standby
+      device->opmod = SX127X_MODE_STANDBY;
       if (device->tx_callback != NULL) {
         device->tx_callback(device->tx_callback_ctx);
       }
@@ -636,14 +640,16 @@ int sx127x_create(void *spi_device, sx127x *result) {
 }
 
 int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x *device) {
-  // LongRangeMode can only be changed in sleep mode. Change it before writing any other register,
-  // because some registers are different in LoRa and FSK/OOK modes
+  // LongRangeMode can only be changed in sleep mode
   if ((device->active_modem & 0b10000000) != (modulation & 0b10000000)) {
+    // put into sleep first with the current modulation
     ERROR_CHECK(sx127x_append_register(REGOPMODE, SX127X_MODE_SLEEP, 0b11111000, &device->spi_device));
-    sx127x_shadow_invalidate_modem_registers(&device->spi_device);
-    ERROR_CHECK(sx127x_append_register(REGOPMODE, modulation, 0b00011111, &device->spi_device));
-    device->active_modem = modulation;
     device->opmod = SX127X_MODE_SLEEP;
+    // switch modulation to the new one
+    ERROR_CHECK(sx127x_append_register(REGOPMODE, modulation, 0b00011111, &device->spi_device));
+    // invalid cache because different modulations have different registers
+    sx127x_shadow_invalidate_modem_registers(&device->spi_device);
+    device->active_modem = modulation;
   }
   // enforce DIO mappings for RX and TX
   if (modulation == SX127X_MODULATION_LORA) {
@@ -669,6 +675,11 @@ int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x
       // start tx as soon as first byte in FIFO available
       data = (TX_START_CONDITION_FIFO_EMPTY | HALF_MAX_FIFO_THRESHOLD);
       ERROR_CHECK(sx127x_shadow_spi_write_register(REGFIFOTHRESH, &data, 1, &device->spi_device));
+      if ((device->opmod != SX127X_MODE_SLEEP && device->opmod != SX127X_MODE_STANDBY) || (device->active_modem != modulation)) {
+        // sequencer can start only from the sleep or standby
+        uint8_t value = (SX127X_MODE_STANDBY | modulation);
+        ERROR_CHECK(sx127x_shadow_spi_write_register(REGOPMODE, &value, 1, &device->spi_device));
+      }
       // use sequencer to send single packet and stop carrier
       uint8_t value = 0b10010000;
       ERROR_CHECK(sx127x_shadow_spi_write_register(REGSEQCONFIG1, &value, 1, &device->spi_device));
