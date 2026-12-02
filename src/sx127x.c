@@ -497,6 +497,7 @@ void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
   if (device->opmod == SX127X_MODE_TX) {
     if ((irq & SX127X_FSK_IRQ_FIFO_EMPTY) != 0) {
       // TX sequencer clears PACKET_SENT IRQ so only FIFO_EMPTY interrupt can be used to detect if message was actually sent
+      // This can also happen during FIFO underrun. Nothing can be done about it - fail fast - stop sending remaining data
       sx127x_fsk_ook_reset_state(device);
       // tx sequencer will go back to standby
       device->opmod = SX127X_MODE_STANDBY;
