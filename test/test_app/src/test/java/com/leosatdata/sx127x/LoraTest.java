@@ -129,10 +129,29 @@ public class LoraTest {
 	}
 
 	@Test
+	public void testDifferentSizes() {
+		int[] sizesToSend = new int[] { 2, 0x7F, 0xFF };
+		for (int cur : sizesToSend) {
+			String message = createRandom(cur);
+			rx.sx127x_lora_set_implicit_header(null);
+			rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
+
+			tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
+			sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
+			tx.sx127x_lora_tx_set_explicit_header(txHeader);
+			// it looks like some boards don't have RFO pin connected to the antenna
+			tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
+			tx.sx127x_lora_tx_set_for_transmission(message);
+			tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
+
+			LoraTest.assertFrames(rx, message);
+		}
+	}
+
+	@Test
 	public void testExplicitHeader() {
 		String message = createRandom(2);
 		rx.sx127x_lora_set_implicit_header(null);
-		rx.sx127x_lora_reset_fifo();
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 
 		tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
@@ -140,7 +159,6 @@ public class LoraTest {
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
 		// it looks like some boards don't have RFO pin connected to the antenna
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
-		tx.sx127x_lora_reset_fifo();
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 
@@ -160,14 +178,12 @@ public class LoraTest {
 		sx127x_implicit_header_t header = new sx127x_implicit_header_t(message.length() / 2, true, sx127x_cr_t.SX127X_CR_4_5);
 
 		rx.sx127x_lora_set_implicit_header(header);
-		rx.sx127x_lora_reset_fifo();
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 
 		tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		tx.sx127x_lora_set_implicit_header(header);
 		// it looks like some boards don't have RFO pin connected to the antenna
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
-		tx.sx127x_lora_reset_fifo();
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 
@@ -180,14 +196,12 @@ public class LoraTest {
 		frequencies[0] = frequency;
 		frequencies[1] = frequency + 500000;
 		frequencies[2] = frequency + 1000000;
-		rx.sx127x_lora_reset_fifo();
 		rx.sx127x_lora_set_frequency_hopping(new FhssConfig(5, frequencies));
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 
 		tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		// it looks like some boards don't have RFO pin connected to the antenna
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
-		tx.sx127x_lora_reset_fifo();
 		sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
 		tx.sx127x_lora_set_frequency_hopping(new FhssConfig(5, frequencies));
@@ -196,7 +210,7 @@ public class LoraTest {
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 		LoraTest.assertFrames(rx, message);
-		
+
 		message = createRandom(2);
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
@@ -207,7 +221,6 @@ public class LoraTest {
 	public void testCad() {
 		String message = createRandom(2);
 		rx.sx127x_lora_set_implicit_header(null);
-		rx.sx127x_lora_reset_fifo();
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_CAD, sx127x_modulation_t.SX127X_MODULATION_LORA));
 
 		sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
@@ -215,7 +228,6 @@ public class LoraTest {
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
 		// it looks like some boards don't have RFO pin connected to the antenna
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
-		tx.sx127x_lora_reset_fifo();
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 
@@ -226,7 +238,6 @@ public class LoraTest {
 	public void testDeepSleep() {
 		String message = createRandom(2);
 		rx.sx127x_lora_set_implicit_header(null);
-		rx.sx127x_lora_reset_fifo();
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		rx.deepSleep();
 
@@ -235,7 +246,6 @@ public class LoraTest {
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
 		// it looks like some boards don't have RFO pin connected to the antenna
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
-		tx.sx127x_lora_reset_fifo();
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 

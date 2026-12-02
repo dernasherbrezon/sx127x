@@ -378,6 +378,9 @@ struct sx127x_t {
   uint8_t current_frequency;
 
   uint8_t chip_version;
+
+  // LoRa FifoTxBaseAddr as known by the driver. Larger than 0xFF means "not read from the chip yet"
+  uint16_t lora_tx_base_addr;
 };
 
 /**
@@ -440,6 +443,8 @@ int sx127x_get_frequency(sx127x *device, uint64_t *frequency);
 
 /**
  * @brief Reset chip's memory pointers to 0. Both RX and TX.
+ *
+ * Optional: sx127x_lora_tx_set_for_transmission() manages the TX base address on its own.
  *
  * @param device Pointer to variable to hold the device handle
  * @return

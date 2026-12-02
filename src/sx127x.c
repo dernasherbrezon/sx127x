@@ -56,6 +56,8 @@
 
 #define FIFO_TX_BASE_ADDR 0b00000000
 #define FIFO_RX_BASE_ADDR 0b00000000
+#define LORA_FIFO_SIZE 256
+#define LORA_TX_BASE_ADDR_UNKNOWN 0x100
 
 #define FIFO_SIZE_FSK 64
 #define MAX_FIFO_THRESHOLD 0b00111111
@@ -756,7 +758,9 @@ int sx127x_lora_reset_fifo(sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_LORA);
   // reset both RX and TX
   uint8_t data[] = {FIFO_TX_BASE_ADDR, FIFO_RX_BASE_ADDR};
-  return sx127x_shadow_spi_write_register(REGFIFOTXBASEADDR, data, 2, &device->spi_device);
+  ERROR_CHECK(sx127x_shadow_spi_write_register(REGFIFOTXBASEADDR, data, 2, &device->spi_device));
+  device->lora_tx_base_addr = FIFO_TX_BASE_ADDR;
+  return SX127X_OK;
 }
 
 int sx127x_rx_set_lna_gain(sx127x_gain_t gain, sx127x *device) {
@@ -1079,6 +1083,7 @@ void sx127x_reset(sx127x *device) {
   device->frequencies = NULL;
   device->frequencies_length = 0;
   device->current_frequency = 0;
+  device->lora_tx_base_addr = LORA_TX_BASE_ADDR_UNKNOWN;
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   for (size_t i = 0; i < MAX_NUMBER_OF_REGISTERS; i++) {
     if (device->spi_device.shadow_registers_sync[i] == SHADOW_CACHED) {
@@ -1243,7 +1248,20 @@ int sx127x_lora_tx_set_for_transmission(const uint8_t *data, uint8_t data_length
   if (data_length == 0) {
     return SX127X_ERR_INVALID_ARG;
   }
-  uint8_t fifo_addr[] = {FIFO_TX_BASE_ADDR};
+  // The modem transmits from FifoTxBaseAddr, so the payload must be written there.
+  // Chip default is 0x80, which fits only 128 bytes. Read it once (it is retained across deep sleep)
+  // and move it to 0 only if the payload doesn't fit.
+  if (device->lora_tx_base_addr == LORA_TX_BASE_ADDR_UNKNOWN) {
+    uint8_t base;
+    ERROR_CHECK(sx127x_read_register(REGFIFOTXBASEADDR, &device->spi_device, &base));
+    device->lora_tx_base_addr = base;
+  }
+  if (data_length > LORA_FIFO_SIZE - device->lora_tx_base_addr) {
+    uint8_t base[] = {FIFO_TX_BASE_ADDR};
+    ERROR_CHECK(sx127x_shadow_spi_write_register(REGFIFOTXBASEADDR, base, 1, &device->spi_device));
+    device->lora_tx_base_addr = FIFO_TX_BASE_ADDR;
+  }
+  uint8_t fifo_addr[] = {(uint8_t) device->lora_tx_base_addr};
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGFIFOADDRPTR, fifo_addr, 1, &device->spi_device));
   uint8_t reg_data[] = {data_length};
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGPAYLOADLENGTH, reg_data, 1, &device->spi_device));

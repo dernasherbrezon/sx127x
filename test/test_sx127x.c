@@ -399,6 +399,31 @@ void test_lora_tx() {
   TEST_ASSERT_EQUAL_INT(1, transmitted);
 }
 
+void test_lora_tx_base_address() {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+  // chip power-on default, as if sx127x_lora_reset_fifo was never called
+  registers[0x0e] = 0x80;
+  uint8_t payload[255];
+  for (int i = 0; i < sizeof(payload); i++) {
+    payload[i] = i;
+  }
+  // fits into 0x80..0xFF: base address is left alone and used as is
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_tx_set_for_transmission(payload, 128, device));
+  TEST_ASSERT_EQUAL_INT(0x80, registers[0x0e]);
+  TEST_ASSERT_EQUAL_INT(0x80, registers[0x0d]);
+  spi_assert_write(payload, 128);
+  // doesn't fit: base address is lowered to 0
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_tx_set_for_transmission(payload, 129, device));
+  TEST_ASSERT_EQUAL_INT(0x00, registers[0x0e]);
+  TEST_ASSERT_EQUAL_INT(0x00, registers[0x0d]);
+  spi_assert_write(payload, 129);
+  // stays at 0 for the following small packets
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_tx_set_for_transmission(payload, 10, device));
+  TEST_ASSERT_EQUAL_INT(0x00, registers[0x0e]);
+  TEST_ASSERT_EQUAL_INT(0x00, registers[0x0d]);
+  spi_assert_write(payload, 10);
+}
+
 void test_lora_rx() {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(0b00000000, registers[0x40]);
@@ -882,6 +907,7 @@ int main(void) {
   RUN_TEST(test_fsk_ook);
   RUN_TEST(test_fsk_ook_rssi);
   RUN_TEST(test_lora_tx);
+  RUN_TEST(test_lora_tx_base_address);
   RUN_TEST(test_lora_rx);
   RUN_TEST(test_lora_cad);
   RUN_TEST(test_lora_fhss_hopping);
