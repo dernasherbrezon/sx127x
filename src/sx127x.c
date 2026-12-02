@@ -468,9 +468,17 @@ static void sx127x_fsk_ook_reset_state(sx127x *device) {
   device->fsk_rssi_available = false;
 }
 
+
 void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
   uint8_t irq;
   ERROR_CHECK_NOCODE(sx127x_read_register(REGIRQFLAGS2, &device->spi_device, &irq));
+  if ((device->opmod == SX127X_MODE_RX_CONT || device->opmod == SX127X_MODE_RX_SINGLE) && (irq & SX127X_FSK_IRQ_FIFO_OVERRUN) != 0) {
+    // FIFO overrun: the packet is corrupted and the chip keeps receiving its tail.
+    // clear irq, state and terminate early
+    ERROR_CHECK_NOCODE(sx127x_shadow_spi_write_register(REGIRQFLAGS2, &irq, 1, &device->spi_device));
+    sx127x_fsk_ook_reset_state(device);
+    return;
+  }
   if ((irq & SX127X_FSK_IRQ_PAYLOAD_READY) != 0) {
     if (device->fsk_crc_type != SX127X_CRC_NONE && (irq & SX127X_FSK_IRQ_CRC_OK) != SX127X_FSK_IRQ_CRC_OK) {
       irq = SX127X_FSK_IRQ_FIFO_OVERRUN;
@@ -525,7 +533,7 @@ void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
       device->fsk_ook_packet_sent_received += to_send;
     }
   } else if (device->opmod == SX127X_MODE_RX_CONT || device->opmod == SX127X_MODE_RX_SINGLE) {
-    if ((irq & SX127X_FSK_IRQ_FIFO_LEVEL) != 0 && (irq & SX127X_FSK_IRQ_FIFO_FULL) == 0) {
+    if ((irq & SX127X_FSK_IRQ_FIFO_LEVEL) != 0) {
       sx127x_fsk_ook_read_payload_batch(true, device);
     } else {
       // if not RX irq, then try preamble detect
@@ -1671,7 +1679,7 @@ int sx127x_fsk_ook_rx_set_rssi_config(sx127x_rssi_smoothing_t smoothing, int8_t 
   }
   // cast before shifting: left shift of a negative value is undefined behaviour
   uint8_t value = (uint8_t) (((uint8_t) offset << 3) | smoothing);
-  return sx127x_shadow_spi_write_register(REGRSSICONFIG,&value, 1, &device->spi_device);
+  return sx127x_shadow_spi_write_register(REGRSSICONFIG, &value, 1, &device->spi_device);
 }
 
 int sx127x_fsk_ook_rx_get_rssi_config(sx127x *device, sx127x_rssi_smoothing_t *smoothing, int8_t *offset) {

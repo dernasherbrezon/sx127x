@@ -151,6 +151,56 @@ void test_fsk_ook_rx() {
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
 }
 
+void test_fsk_ook_rx_overrun() {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_crc(SX127X_CRC_NONE, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NONE, 0x00, 0x00, device));
+  sx127x_rx_set_callback(rx_callback, device, device);
+
+  uint8_t payload[256];
+  for (int i = 1; i < sizeof(payload); i++) {
+    payload[i] = i - 1;
+  }
+
+  // 1. first batch of a long packet is read: length and offset are stored
+  payload[0] = 200;
+  spi_mock_fifo(payload, 201, SX127X_OK);
+  registers[0x3f] = 0b00100000;  // fifolevel
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(200, device->expected_packet_length);
+  TEST_ASSERT_TRUE(device->fsk_ook_packet_sent_received > 0);
+
+  // 2. FIFO overrun: partial packet is dropped, FIFO cleared and the state reset
+  rx_callback_data_length = 0;
+  registers[0x3f] = 0b10110000;  // fifofull & fifolevel & fifo_overrun
+  registers[0x3d] = 0;
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(0, device->expected_packet_length);
+  TEST_ASSERT_EQUAL_INT(0, device->fsk_ook_packet_sent_received);
+  TEST_ASSERT_EQUAL_INT(0, rx_callback_data_length);
+  TEST_ASSERT_EQUAL_INT(0, registers[0x0d] & 0b01000000);  // restart bit is not left set
+
+  // 3. next packet is parsed from scratch
+  payload[0] = 63;
+  spi_mock_fifo(payload, 64, SX127X_OK);
+  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(63, rx_callback_data_length);
+  TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, 63);
+
+  // 4. FIFO full without overrun yet: FIFO is drained
+  payload[0] = 200;
+  spi_mock_fifo(payload, 201, SX127X_OK);
+  registers[0x3f] = 0b10100000;  // fifofull & fifolevel
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(200, device->expected_packet_length);
+  TEST_ASSERT_TRUE(device->fsk_ook_packet_sent_received > 0);
+  registers[0x3f] = 0b00010000;
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(0, device->expected_packet_length);
+}
+
 void test_fsk_ook_beacon() {
   uint8_t data[] = {0xCA, 0xFE};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
@@ -841,6 +891,7 @@ int main(void) {
   RUN_TEST(test_fsk_ook_tx);
   RUN_TEST(test_fsk_ook_beacon);
   RUN_TEST(test_fsk_ook_rx);
+  RUN_TEST(test_fsk_ook_rx_overrun);
   RUN_TEST(test_lora_low_datarate_optimization);
   RUN_TEST(test_cache_multibyte_read);
   RUN_TEST(test_cache_modem_switch);
