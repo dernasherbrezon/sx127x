@@ -187,7 +187,6 @@ int main() {
   LINUX_ERROR_CHECK(sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, &device));
   LINUX_ERROR_CHECK(sx127x_set_frequency(TEST_FREQUENCY, &device));
   LINUX_ERROR_CHECK(sx127x_lora_set_ppm_offset(4000, &device));
-  LINUX_ERROR_CHECK(sx127x_lora_reset_fifo(&device));
   LINUX_ERROR_CHECK(sx127x_rx_set_lna_boost_hf(true, &device));
   LINUX_ERROR_CHECK(sx127x_rx_set_lna_gain(SX127X_LNA_GAIN_G4, &device));
   LINUX_ERROR_CHECK(sx127x_lora_set_bandwidth(SX127X_BW_125000, &device));

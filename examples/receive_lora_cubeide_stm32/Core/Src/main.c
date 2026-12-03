@@ -128,7 +128,6 @@ int main(void)
   stm_log("sx127x connected\r\n");
   ERROR_CHECK(sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, &device));
   ERROR_CHECK(sx127x_set_frequency(TEST_FREQUENCY, &device));
-  ERROR_CHECK(sx127x_lora_reset_fifo(&device));
   ERROR_CHECK(sx127x_rx_set_lna_boost_hf(true, &device));
   ERROR_CHECK(sx127x_rx_set_lna_gain(SX127X_LNA_GAIN_G4, &device));
   ERROR_CHECK(sx127x_lora_set_bandwidth(SX127X_BW_125000, &device));

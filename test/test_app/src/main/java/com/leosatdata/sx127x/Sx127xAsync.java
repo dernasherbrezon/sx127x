@@ -322,10 +322,6 @@ public class Sx127xAsync {
 		return sendRequestWithCode("AT+TX=" + modulation);
 	}
 
-	public int sx127x_lora_reset_fifo() {
-		return sendRequestWithCode("AT+RSTFIFO=");
-	}
-
 	public int sx127x_lora_set_frequency_hopping(FhssConfig config) {
 		StringBuilder req = new StringBuilder();
 		for (int i = 0; i < config.getFrequencies().length; i++) {

@@ -242,10 +242,6 @@ public class Sx127x {
 		return sendRequestWithCode("AT+TX=" + modulation);
 	}
 
-	public int sx127x_lora_reset_fifo() {
-		return sendRequestWithCode("AT+RSTFIFO=");
-	}
-
 	public List<sx127x_frame_t> pull() {
 		List<String> data = queryList("AT+PULL?");
 		List<sx127x_frame_t> result = new ArrayList<>();

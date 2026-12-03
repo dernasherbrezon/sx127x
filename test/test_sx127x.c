@@ -401,7 +401,7 @@ void test_lora_tx() {
 
 void test_lora_tx_base_address() {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
-  // chip power-on default, as if sx127x_lora_reset_fifo was never called
+  // chip power-on default
   registers[0x0e] = 0x80;
   uint8_t payload[255];
   for (int i = 0; i < sizeof(payload); i++) {
@@ -412,11 +412,13 @@ void test_lora_tx_base_address() {
   TEST_ASSERT_EQUAL_INT(0x80, registers[0x0e]);
   TEST_ASSERT_EQUAL_INT(0x80, registers[0x0d]);
   spi_assert_write(payload, 128);
+  spi_mock_write(SX127X_OK);
   // doesn't fit: base address is lowered to 0
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_tx_set_for_transmission(payload, 129, device));
   TEST_ASSERT_EQUAL_INT(0x00, registers[0x0e]);
   TEST_ASSERT_EQUAL_INT(0x00, registers[0x0d]);
   spi_assert_write(payload, 129);
+  spi_mock_write(SX127X_OK);
   // stays at 0 for the following small packets
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_tx_set_for_transmission(payload, 10, device));
   TEST_ASSERT_EQUAL_INT(0x00, registers[0x0e]);
@@ -537,10 +539,6 @@ void test_lora() {
   registers[0x42] = SX1272_VERSION;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
   test_registers_lora(device);
-
-  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_reset_fifo(device));
-  TEST_ASSERT_EQUAL_INT(0x00, registers[0x0e]);
-  TEST_ASSERT_EQUAL_INT(0x00, registers[0x0f]);
 
   registers[0x19] = (uint8_t) (-21);
   float snr;

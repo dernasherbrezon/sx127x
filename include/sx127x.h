@@ -442,18 +442,6 @@ int sx127x_set_frequency(uint64_t frequency, sx127x *device);
 int sx127x_get_frequency(sx127x *device, uint64_t *frequency);
 
 /**
- * @brief Reset chip's memory pointers to 0. Both RX and TX.
- *
- * Optional: sx127x_lora_tx_set_for_transmission() manages the TX base address on its own.
- *
- * @param device Pointer to variable to hold the device handle
- * @return
- *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
- *         - SX127X_OK                on success
- */
-int sx127x_lora_reset_fifo(sx127x *device);
-
-/**
  * @brief Set signal bandwidth
  *
  * Enable low datarate optimization if the symbol length exceeds 16ms.

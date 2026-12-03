@@ -54,7 +54,6 @@ void app_main() {
   ESP_ERROR_CHECK(sx127x_create(spi_device, &device));
   ESP_ERROR_CHECK(sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, &device));
   ESP_ERROR_CHECK(sx127x_set_frequency(TEST_FREQUENCY, &device));
-  ESP_ERROR_CHECK(sx127x_lora_reset_fifo(&device));
   ESP_ERROR_CHECK(sx127x_lora_set_bandwidth(SX127X_BW_125000, &device));
   ESP_ERROR_CHECK(sx127x_lora_set_implicit_header(NULL, &device));
   ESP_ERROR_CHECK(sx127x_lora_set_spreading_factor(SX127X_SF_9, &device));

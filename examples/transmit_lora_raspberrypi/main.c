@@ -118,7 +118,6 @@ int main() {
   LINUX_ERROR_CHECK(sx127x_create(&spi_device_fd, &device));
   LINUX_ERROR_CHECK(sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, &device));
   LINUX_ERROR_CHECK(sx127x_set_frequency(TEST_FREQUENCY, &device));
-  LINUX_ERROR_CHECK(sx127x_lora_reset_fifo(&device));
   LINUX_ERROR_CHECK(sx127x_lora_set_bandwidth(SX127X_BW_125000, &device));
   LINUX_ERROR_CHECK(sx127x_lora_set_implicit_header(NULL, &device));
   LINUX_ERROR_CHECK(sx127x_lora_set_spreading_factor(SX127X_SF_9, &device));

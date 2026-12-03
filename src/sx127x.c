@@ -754,15 +754,6 @@ int sx127x_get_frequency(sx127x *device, uint64_t *frequency) {
   return SX127X_OK;
 }
 
-int sx127x_lora_reset_fifo(sx127x *device) {
-  CHECK_MODULATION(device, SX127X_MODULATION_LORA);
-  // reset both RX and TX
-  uint8_t data[] = {FIFO_TX_BASE_ADDR, FIFO_RX_BASE_ADDR};
-  ERROR_CHECK(sx127x_shadow_spi_write_register(REGFIFOTXBASEADDR, data, 2, &device->spi_device));
-  device->lora_tx_base_addr = FIFO_TX_BASE_ADDR;
-  return SX127X_OK;
-}
-
 int sx127x_rx_set_lna_gain(sx127x_gain_t gain, sx127x *device) {
   if (device->active_modem == SX127X_MODULATION_LORA) {
     if (device->chip_version == SX1276_VERSION) {

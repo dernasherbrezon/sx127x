@@ -205,7 +205,6 @@ try {
     rx.reset();
     rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
     rx.sx127x_set_frequency(868200000);
-    rx.sx127x_lora_reset_fifo();
     rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 
     // give the transmitter some time to send a message
@@ -231,7 +230,6 @@ try {
     rx.reset();
     rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
     rx.sx127x_set_frequency(868200000);
-    rx.sx127x_lora_reset_fifo();
     rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 
     sx127x_frame_t frame = frames.poll(10, TimeUnit.SECONDS);
@@ -255,7 +253,6 @@ tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulatio
 tx.sx127x_set_frequency(868200000);
 tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 tx.sx127x_lora_tx_set_explicit_header(new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5));
-tx.sx127x_lora_reset_fifo();
 tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
 tx.sx127x_lora_tx_set_for_transmission("CAFE");
 tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
