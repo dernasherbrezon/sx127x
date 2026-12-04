@@ -455,6 +455,60 @@ void test_lora_rx() {
   TEST_ASSERT_EQUAL_INT(header.length, rx_callback_data_length);
 }
 
+void test_lora_implicit_header_multiple_packets() {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
+  sx127x_rx_set_callback(rx_callback, device, device);
+  sx127x_implicit_header_t header = {
+      .coding_rate = SX127X_CR_4_5,
+      .enable_crc = true,
+      .length = 2};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_implicit_header(&header, device));
+  uint8_t payload[255];
+  for (int i = 0; i < sizeof(payload); i++) {
+    payload[i] = i;
+  }
+  // RegRxNbBytes is not used in implicit header mode, so make it differ from the configured length
+  registers[0x13] = 5;
+  for (int i = 0; i < 3; i++) {
+    rx_callback_data = NULL;
+    rx_callback_data_length = 0;
+    spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
+    registers[0x12] = 0b01000000;  // rx done
+    sx127x_handle_interrupt(device);
+    TEST_ASSERT_EQUAL_INT(header.length, rx_callback_data_length);
+    TEST_ASSERT_EQUAL_MEMORY(payload, rx_callback_data, header.length);
+  }
+  // back to explicit header: length comes from RegRxNbBytes again
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_implicit_header(NULL, device));
+  spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
+  registers[0x12] = 0b01000000;
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(5, rx_callback_data_length);
+}
+
+void test_lora_packet_exceeds_buffer() {
+#if CONFIG_SX127X_MAX_PACKET_SIZE < 255
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
+  sx127x_rx_set_callback(rx_callback, device, device);
+  uint8_t payload[255];
+  memset(payload, 1, sizeof(payload));
+  // explicit header: packet is dropped
+  spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
+  registers[0x12] = 0b01000000;
+  registers[0x13] = CONFIG_SX127X_MAX_PACKET_SIZE + 1;
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_NULL(rx_callback_data);
+  // implicit header: rejected on configuration
+  sx127x_implicit_header_t header = {
+      .coding_rate = SX127X_CR_4_5,
+      .enable_crc = true,
+      .length = CONFIG_SX127X_MAX_PACKET_SIZE + 1};
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_lora_set_implicit_header(&header, device));
+#else
+  TEST_IGNORE_MESSAGE("CONFIG_SX127X_MAX_PACKET_SIZE is not smaller than the max lora packet");
+#endif
+}
+
 void test_lora_cad() {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_CAD, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(0b10000000, registers[0x40]);
@@ -907,6 +961,8 @@ int main(void) {
   RUN_TEST(test_lora_tx);
   RUN_TEST(test_lora_tx_base_address);
   RUN_TEST(test_lora_rx);
+  RUN_TEST(test_lora_implicit_header_multiple_packets);
+  RUN_TEST(test_lora_packet_exceeds_buffer);
   RUN_TEST(test_lora_cad);
   RUN_TEST(test_lora_fhss_hopping);
   RUN_TEST(test_lora_fhss_channel0);

@@ -553,24 +553,11 @@ void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
   }
 }
 
-int sx127x_lora_rx_read_payload(sx127x *device) {
-  CHECK_MODULATION(device, SX127X_MODULATION_LORA);
-  uint8_t length;
-  if (device->expected_packet_length == 0) {
-    ERROR_CHECK(sx127x_read_register(REGRXNBBYTES, &device->spi_device, &length));
-  } else {
-    length = (uint8_t) device->expected_packet_length;
-  }
-  device->expected_packet_length = length;
-  // packet doesn't fit into the packet buffer
-  if (device->expected_packet_length > CONFIG_SX127X_MAX_PACKET_SIZE) {
-    return SX127X_ERR_INVALID_ARG;
-  }
-
+static int sx127x_lora_rx_read_payload(sx127x *device, uint8_t length) {
   uint8_t current;
   ERROR_CHECK(sx127x_read_register(REGFIFORXCURRENTADDR, &device->spi_device, &current));
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGFIFOADDRPTR, &current, 1, &device->spi_device));
-  return sx127x_shadow_spi_read_buffer(REGFIFO, device->packet, device->expected_packet_length, &device->spi_device);
+  return sx127x_shadow_spi_read_buffer(REGFIFO, device->packet, length, &device->spi_device);
 }
 
 // every packet starts on channel 0, so return to it once the current packet is over
@@ -598,10 +585,19 @@ void sx127x_lora_handle_interrupt(sx127x *device) {
   }
   if ((value & SX127X_IRQ_FLAG_RXDONE) != 0) {
     sx127x_lora_reset_hop_channel(device);
-    if (sx127x_lora_rx_read_payload(device) == SX127X_OK && device->rx_callback != NULL) {
-      device->rx_callback(device->rx_callback_ctx, device->packet, device->expected_packet_length);
+    uint8_t length;
+    if (device->use_implicit_header) {
+      length = (uint8_t) device->expected_packet_length;
+    } else {
+      ERROR_CHECK_NOCODE(sx127x_read_register(REGRXNBBYTES, &device->spi_device, &length));
+      if (length > CONFIG_SX127X_MAX_PACKET_SIZE) {
+        // too big for the buffer, drop the packet
+        return;
+      }
     }
-    device->expected_packet_length = 0;
+    if (sx127x_lora_rx_read_payload(device, length) == SX127X_OK && device->rx_callback != NULL) {
+      device->rx_callback(device->rx_callback_ctx, device->packet, length);
+    }
     return;
   }
   if ((value & SX127X_IRQ_FLAG_TXDONE) != 0) {
@@ -912,6 +908,10 @@ int sx127x_lora_set_implicit_header(sx127x_implicit_header_t *header, sx127x *de
       device->use_implicit_header = false;
       ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG1, 0b00000000, 0b11111110, &device->spi_device));
     } else {
+      // packet doesn't fit into the packet buffer
+      if (header->length == 0 || header->length > CONFIG_SX127X_MAX_PACKET_SIZE) {
+        return SX127X_ERR_INVALID_ARG;
+      }
       device->expected_packet_length = header->length;
       device->use_implicit_header = true;
       ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG1, 0b00000001 | sx1276_cr[header->coding_rate], 0b11110000, &device->spi_device));
@@ -925,6 +925,10 @@ int sx127x_lora_set_implicit_header(sx127x_implicit_header_t *header, sx127x *de
       device->use_implicit_header = false;
       ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG1, 0b00000000, 0b11111011, &device->spi_device));
     } else {
+      // packet doesn't fit into the packet buffer
+      if (header->length == 0 || header->length > CONFIG_SX127X_MAX_PACKET_SIZE) {
+        return SX127X_ERR_INVALID_ARG;
+      }
       device->expected_packet_length = header->length;
       device->use_implicit_header = true;
       ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG1, 0b00000100 | sx1272_cr[header->coding_rate] | (header->enable_crc ? 0b00000010 : 0b00000000), 0b11000001, &device->spi_device));
