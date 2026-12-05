@@ -453,6 +453,7 @@ int sx127x_get_frequency(sx127x *device, uint64_t *frequency);
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_bandwidth(sx127x_bw_t bandwidth, sx127x *device);
@@ -464,6 +465,7 @@ int sx127x_lora_set_bandwidth(sx127x_bw_t bandwidth, sx127x *device);
  * @param bandwidth Signal bandwidth
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_bandwidth(sx127x *device, sx127x_bw_t *bandwidth);
@@ -491,6 +493,7 @@ sx127x_bw_t sx127x_hz_to_bandwidth(uint32_t bandwidth_hz);
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_spreading_factor(sx127x_sf_t spreading_factor, sx127x *device);
@@ -501,6 +504,7 @@ int sx127x_lora_set_spreading_factor(sx127x_sf_t spreading_factor, sx127x *devic
  * @param spreading_factor SF rate
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_spreading_factor(sx127x *device, sx127x_sf_t *spreading_factor);
@@ -514,6 +518,7 @@ int sx127x_lora_get_spreading_factor(sx127x *device, sx127x_sf_t *spreading_fact
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_low_datarate_optimization(bool enable, sx127x *device);
@@ -524,6 +529,7 @@ int sx127x_lora_set_low_datarate_optimization(bool enable, sx127x *device);
  * @param enabled Enabled or Disabled
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_low_datarate_optimization(sx127x *device, bool *enabled);
@@ -536,6 +542,7 @@ int sx127x_lora_get_low_datarate_optimization(sx127x *device, bool *enabled);
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_syncword(uint8_t value, sx127x *device);
@@ -546,6 +553,7 @@ int sx127x_lora_set_syncword(uint8_t value, sx127x *device);
  * @param value Result syncword
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_syncword(sx127x *device, uint8_t *value);
@@ -581,6 +589,7 @@ int sx127x_get_preamble_length(sx127x *device, uint16_t *value);
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_implicit_header(sx127x_implicit_header_t *header, sx127x *device);
@@ -592,6 +601,7 @@ int sx127x_lora_set_implicit_header(sx127x_implicit_header_t *header, sx127x *de
  * @param enabled Return true if implicit header is configured, false - otherwise
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_implicit_header(sx127x *device, sx127x_implicit_header_t *header, bool *enabled);
@@ -608,6 +618,7 @@ regulatory requirements relating to the maximum permissible channel dwell time.
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_frequency_hopping(uint8_t period, uint64_t *frequencies, uint8_t frequencies_length, sx127x *device);
@@ -618,6 +629,7 @@ int sx127x_lora_set_frequency_hopping(uint8_t period, uint64_t *frequencies, uin
  * @param period Symbol periods between frequency hops. 0 if not configured
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_frequency_hopping(sx127x *device, uint8_t *period);
@@ -742,6 +754,7 @@ int sx127x_rx_get_packet_rssi(sx127x *device, int16_t *rssi);
  * @param snr SNR
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_rx_get_packet_snr(sx127x *device, float *snr);
@@ -752,6 +765,7 @@ int sx127x_lora_rx_get_packet_snr(sx127x *device, float *snr);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_set_ppm_offset(int32_t frequency_error, sx127x *device);
@@ -762,6 +776,7 @@ int sx127x_lora_set_ppm_offset(int32_t frequency_error, sx127x *device);
  * @param frequency_error Return pre-configured frequency error
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_get_ppm_offset(sx127x *device, int32_t *frequency_error);
@@ -837,6 +852,7 @@ int sx127x_tx_get_ocp(sx127x *device, bool *enable, uint8_t *milliamps);
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_tx_set_explicit_header(sx127x_tx_header_t *header, sx127x *device);
@@ -868,6 +884,7 @@ void sx127x_tx_set_callback(void (*tx_callback)(void *), void *ctx, sx127x *devi
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not LORA
  *         - SX127X_OK                on success
  */
 int sx127x_lora_tx_set_for_transmission(const uint8_t *data, uint8_t data_length, sx127x *device);
@@ -880,6 +897,7 @@ int sx127x_lora_tx_set_for_transmission(const uint8_t *data, uint8_t data_length
  * @param device Pointer to variable to hold the device handle
  * @return
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_tx_set_for_transmission(const uint8_t *data, uint16_t data_length, sx127x *device);
@@ -893,6 +911,7 @@ int sx127x_fsk_ook_tx_set_for_transmission(const uint8_t *data, uint16_t data_le
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_tx_set_for_transmission_with_address(const uint8_t *data, uint16_t data_length, uint8_t address_to, sx127x *device);
@@ -917,6 +936,7 @@ int sx127x_fsk_ook_tx_start_beacon(const uint8_t *data, uint8_t data_length, uin
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_tx_stop_beacon(sx127x *device);
@@ -936,6 +956,7 @@ void sx127x_lora_cad_set_callback(void (*cad_callback)(void *, int), void *ctx, 
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid or outside of the range supported by the active modulation
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device);
@@ -945,6 +966,7 @@ int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device);
  * @param device Pointer to variable to hold the device handle
  * @param bitrate Result bit rate. Can differ to the previously set, because of imprecise storage using fractional bits
  * @return int
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_bitrate(sx127x *device, float *bitrate);
@@ -956,6 +978,7 @@ int sx127x_fsk_ook_get_bitrate(sx127x *device, float *bitrate);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_set_fdev(float frequency_deviation, sx127x *device);
@@ -966,6 +989,7 @@ int sx127x_fsk_set_fdev(float frequency_deviation, sx127x *device);
  * @param frequency_deviation Result
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_get_fdev(sx127x *device, float *frequency_deviation);
@@ -978,6 +1002,7 @@ int sx127x_fsk_get_fdev(sx127x *device, float *frequency_deviation);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_syncword(const uint8_t *syncword, uint8_t syncword_length, sx127x *device);
@@ -999,6 +1024,7 @@ int sx127x_fsk_ook_get_syncword(sx127x *device, uint8_t *syncword, uint8_t *sync
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_packet_encoding(sx127x_packet_encoding_t encoding, sx127x *device);
@@ -1009,6 +1035,7 @@ int sx127x_fsk_ook_set_packet_encoding(sx127x_packet_encoding_t encoding, sx127x
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_packet_encoding(sx127x *device, sx127x_packet_encoding_t *encoding);
@@ -1020,6 +1047,7 @@ int sx127x_fsk_ook_get_packet_encoding(sx127x *device, sx127x_packet_encoding_t 
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_crc(sx127x_crc_type_t crc_type, sx127x *device);
@@ -1030,6 +1058,7 @@ int sx127x_fsk_ook_set_crc(sx127x_crc_type_t crc_type, sx127x *device);
  * @param crc_type Result
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_crc(sx127x *device, sx127x_crc_type_t *crc_type);
@@ -1042,6 +1071,7 @@ int sx127x_fsk_ook_get_crc(sx127x *device, sx127x_crc_type_t *crc_type);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_packet_format(sx127x_packet_format_t format, uint16_t max_payload_length, sx127x *device);
@@ -1051,7 +1081,9 @@ int sx127x_fsk_ook_set_packet_format(sx127x_packet_format_t format, uint16_t max
  * @param device Pointer to variable to hold the device handle
  * @param format Result format
  * @param max_payload_length Result maximum payload length
- * @return
+ * @return int
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
+ *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_packet_format(sx127x *device, sx127x_packet_format_t *format, uint16_t *max_payload_length);
 
@@ -1064,6 +1096,7 @@ int sx127x_fsk_ook_get_packet_format(sx127x *device, sx127x_packet_format_t *for
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_address_filtering(sx127x_address_filtering_t type, uint8_t node_address, uint8_t broadcast_address, sx127x *device);
@@ -1076,6 +1109,7 @@ int sx127x_fsk_ook_set_address_filtering(sx127x_address_filtering_t type, uint8_
  * @param broadcast_address Broadcast address of this node.
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_address_filtering(sx127x *device, sx127x_address_filtering_t *type, uint8_t *node_address, uint8_t *broadcast_address);
@@ -1088,6 +1122,7 @@ int sx127x_fsk_ook_get_address_filtering(sx127x *device, sx127x_address_filterin
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_set_data_shaping(sx127x_fsk_data_shaping_t data_shaping, sx127x_pa_ramp_t pa_ramp, sx127x *device);
@@ -1099,6 +1134,7 @@ int sx127x_fsk_set_data_shaping(sx127x_fsk_data_shaping_t data_shaping, sx127x_p
  * @param pa_ramp Result PA ramp
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_get_data_shaping(sx127x *device, sx127x_fsk_data_shaping_t *data_shaping, sx127x_pa_ramp_t *pa_ramp);
@@ -1111,6 +1147,7 @@ int sx127x_fsk_get_data_shaping(sx127x *device, sx127x_fsk_data_shaping_t *data_
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
  *         - SX127X_OK                on success
  */
 int sx127x_ook_set_data_shaping(sx127x_ook_data_shaping_t data_shaping, sx127x_pa_ramp_t pa_ramp, sx127x *device);
@@ -1122,6 +1159,7 @@ int sx127x_ook_set_data_shaping(sx127x_ook_data_shaping_t data_shaping, sx127x_p
  * @param pa_ramp Rise/Fall time of ramp up/down in FSK
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
  *         - SX127X_OK                on success
  */
 int sx127x_ook_get_data_shaping(sx127x *device, sx127x_ook_data_shaping_t *data_shaping, sx127x_pa_ramp_t *pa_ramp);
@@ -1133,6 +1171,7 @@ int sx127x_ook_get_data_shaping(sx127x *device, sx127x_ook_data_shaping_t *data_
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_preamble_type(sx127x_preamble_type_t type, sx127x *device);
@@ -1143,6 +1182,7 @@ int sx127x_fsk_ook_set_preamble_type(sx127x_preamble_type_t type, sx127x *device
  * @param type Result type
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_preamble_type(sx127x *device, sx127x_preamble_type_t *type);
@@ -1166,6 +1206,7 @@ int sx127x_ook_get_ook_thresh_type(sx127x *device, sx127x_ook_thresh_type_t *typ
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
  *         - SX127X_OK                on success
  */
 int sx127x_ook_rx_set_peak_mode(sx127x_ook_peak_thresh_step_t step, uint8_t floor_threshold, sx127x_ook_peak_thresh_dec_t decrement, sx127x *device);
@@ -1176,7 +1217,9 @@ int sx127x_ook_rx_set_peak_mode(sx127x_ook_peak_thresh_step_t step, uint8_t floo
  * @param step Size of each decrement of the RSSI threshold in the OOK demodulator
  * @param floor_threshold Floor threshold for the Data Slicer
  * @param decrement Period of decrement of the RSSI threshold
- * @return
+ * @return int
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
+ *         - SX127X_OK                on success
  */
 int sx127x_ook_rx_get_peak_mode(sx127x *device, sx127x_ook_peak_thresh_step_t *step, uint8_t *floor_threshold, sx127x_ook_peak_thresh_dec_t *decrement);
 
@@ -1187,6 +1230,7 @@ int sx127x_ook_rx_get_peak_mode(sx127x *device, sx127x_ook_peak_thresh_step_t *s
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
  *         - SX127X_OK                on success
  */
 int sx127x_ook_rx_set_fixed_mode(uint8_t fixed_threshold, sx127x *device);
@@ -1197,6 +1241,7 @@ int sx127x_ook_rx_set_fixed_mode(uint8_t fixed_threshold, sx127x *device);
  * @param fixed_threshold Fixed threshold for the Data Slicer in OOK mode.
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
  *         - SX127X_OK                on success
  */
 int sx127x_ook_rx_get_fixed_mode(sx127x *device, uint8_t *fixed_threshold);
@@ -1209,6 +1254,7 @@ int sx127x_ook_rx_get_fixed_mode(sx127x *device, uint8_t *fixed_threshold);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not OOK
  *         - SX127X_OK                on success
  */
 int sx127x_ook_rx_set_avg_mode(sx127x_ook_avg_offset_t avg_offset, sx127x_ook_avg_thresh_t avg_thresh, sx127x *device);
@@ -1231,6 +1277,7 @@ int sx127x_ook_rx_get_avg_mode(sx127x *device, sx127x_ook_avg_offset_t *avg_offs
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_afc_auto(bool afc_auto, sx127x *device);
@@ -1241,6 +1288,7 @@ int sx127x_fsk_ook_rx_set_afc_auto(bool afc_auto, sx127x *device);
  * @param afc_auto Result. ON - AFC is performed at each receiver startup. OFF (default) No AFC performed at receiver startup
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_afc_auto(sx127x *device, bool *afc_auto);
@@ -1252,6 +1300,7 @@ int sx127x_fsk_ook_rx_get_afc_auto(sx127x *device, bool *afc_auto);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid or bandwidth is outside of the 2600..250000 hz range
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_afc_bandwidth(float bandwidth, sx127x *device);
@@ -1262,6 +1311,7 @@ int sx127x_fsk_ook_rx_set_afc_bandwidth(float bandwidth, sx127x *device);
  * @param bandwidth Result
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_afc_bandwidth(sx127x *device, float *bandwidth);
@@ -1273,6 +1323,7 @@ int sx127x_fsk_ook_rx_get_afc_bandwidth(sx127x *device, float *bandwidth);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid or bandwidth is outside of the 2600..250000 hz range
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_bandwidth(float bandwidth, sx127x *device);
@@ -1283,6 +1334,7 @@ int sx127x_fsk_ook_rx_set_bandwidth(float bandwidth, sx127x *device);
  * @param bandwidth Result bandwidth
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_bandwidth(sx127x *device, float *bandwidth);
@@ -1295,6 +1347,7 @@ int sx127x_fsk_ook_rx_get_bandwidth(sx127x *device, float *bandwidth);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_rssi_config(sx127x_rssi_smoothing_t smoothing, int8_t offset, sx127x *device);
@@ -1306,6 +1359,7 @@ int sx127x_fsk_ook_rx_set_rssi_config(sx127x_rssi_smoothing_t smoothing, int8_t 
  * @param offset Result Signed RSSI offset, to compensate for the possible losses/gains in the front-end (LNA, SAW filter...). 1dB / LSB, 2’s complement format
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_rssi_config(sx127x *device, sx127x_rssi_smoothing_t *smoothing, int8_t *offset);
@@ -1318,6 +1372,7 @@ int sx127x_fsk_ook_rx_get_rssi_config(sx127x *device, sx127x_rssi_smoothing_t *s
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_collision_restart(bool enable, uint8_t threshold, sx127x *device);
@@ -1329,6 +1384,7 @@ int sx127x_fsk_ook_rx_set_collision_restart(bool enable, uint8_t threshold, sx12
  * @param threshold Sensitivity of the system in 1 dB steps that detect sudden change in RSSI. Default: 10dB
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_collision_restart(sx127x *device, bool *enable, uint8_t *threshold);
@@ -1340,6 +1396,7 @@ int sx127x_fsk_ook_rx_get_collision_restart(sx127x *device, bool *enable, uint8_
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_trigger(sx127x_rx_trigger_t trigger, sx127x *device);
@@ -1350,6 +1407,7 @@ int sx127x_fsk_ook_rx_set_trigger(sx127x_rx_trigger_t trigger, sx127x *device);
  * @param trigger Interrupt that will start receiver. Can be either NONE, Rssi, PreambleDetect (default) or BOTH
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_trigger(sx127x *device, sx127x_rx_trigger_t *trigger);
@@ -1363,6 +1421,7 @@ int sx127x_fsk_ook_rx_get_trigger(sx127x *device, sx127x_rx_trigger_t *trigger);
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_preamble_detector(bool enable, uint8_t detector_size, uint8_t detector_tolerance, sx127x *device);
@@ -1375,6 +1434,7 @@ int sx127x_fsk_ook_rx_set_preamble_detector(bool enable, uint8_t detector_size, 
  * @param detector_tolerance Number or chip errors tolerated over detector_size
  * @return int
  *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_get_preamble_detector(sx127x *device, bool *enable, uint8_t *detector_size, uint8_t *detector_tolerance);
@@ -1383,7 +1443,7 @@ int sx127x_fsk_ook_rx_get_preamble_detector(sx127x *device, bool *enable, uint8_
  * @brief Perform manual image and RSSI calibration. Can be performed only in the standby mode.
  * @param device Pointer to variable to hold the device handle
  * @return int
- *         - SX127X_ERR_INVALID_STATE if current state is not STANDBY
+ *         - SX127X_ERR_INVALID_STATE if current state is not STANDBY or selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_calibrate(sx127x *device);
@@ -1393,7 +1453,7 @@ int sx127x_fsk_ook_rx_calibrate(sx127x *device);
  * @param enable - Default: enabled
  * @param device Pointer to variable to hold the device handle
  * @return int
- *         - SX127X_ERR_INVALID_STATE if current state is not STANDBY
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_temp_monitor(bool enable, sx127x *device);
@@ -1403,7 +1463,7 @@ int sx127x_fsk_ook_set_temp_monitor(bool enable, sx127x *device);
  * @param device Pointer to variable to hold the device handle
  * @param raw_temperature raw sensor temperature. Due to process variations, the absolute accuracy of the result is +/- 10 °C.
  * @return int
- *         - SX127X_ERR_INVALID_STATE if current state is not STANDBY
+ *         - SX127X_ERR_INVALID_STATE if selected modem is not FSK/OOK
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_get_raw_temperature(sx127x *device, int8_t *raw_temperature);

@@ -778,7 +778,7 @@ int sx127x_rx_set_lna_gain(sx127x_gain_t gain, sx127x *device) {
     ERROR_CHECK(sx127x_append_register(REGRXCONFIG, 0b00000000, 0b11110111, &device->spi_device));
     return sx127x_append_register(REGLNA, gain, 0b00011111, &device->spi_device);
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
 }
 
@@ -807,7 +807,7 @@ int sx127x_rx_get_lna_gain(sx127x *device, sx127x_gain_t *gain) {
       *gain = (raw & 0b11100000);
     }
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
   return SX127X_OK;
 }
@@ -889,7 +889,7 @@ int sx127x_set_preamble_length(uint16_t value, sx127x *device) {
   } else if (device->active_modem == SX127X_MODULATION_FSK || device->active_modem == SX127X_MODULATION_OOK) {
     return sx127x_shadow_spi_write_register(REGPREAMBLEMSB_FSK, data, 2, &device->spi_device);
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
 }
 
@@ -900,7 +900,7 @@ int sx127x_get_preamble_length(sx127x *device, uint16_t *value) {
   } else if (device->active_modem == SX127X_MODULATION_FSK || device->active_modem == SX127X_MODULATION_OOK) {
     ERROR_CHECK(sx127x_shadow_spi_read_registers(REGPREAMBLEMSB_FSK, &device->spi_device, 2, &raw));
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
   *value = raw;
   return SX127X_OK;
@@ -1018,7 +1018,7 @@ int sx127x_rx_get_packet_rssi(sx127x *device, int16_t *rssi) {
     device->fsk_rssi = 0;
     device->fsk_rssi_available = false;
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
   return SX127X_OK;
 }
@@ -1061,7 +1061,7 @@ int sx127x_rx_get_frequency_error(sx127x *device, int32_t *result) {
     *result = (*result) * SX127X_FSTEP * frequency_error;
     return SX127X_OK;
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
 }
 
@@ -1489,7 +1489,7 @@ int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device) {
     bitrate_value = (uint16_t) (SX127X_OSCILLATOR_FREQUENCY / bitrate);
     bitrate_fractional = 0;
   } else {
-    return SX127X_ERR_INVALID_ARG;
+    return SX127X_ERR_INVALID_STATE;
   }
   uint8_t data[] = {(uint8_t) (bitrate_value >> 8), (uint8_t) (bitrate_value >> 0)};
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGBITRATEMSB, data, 2, &device->spi_device));
@@ -1498,9 +1498,7 @@ int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device) {
 }
 
 int sx127x_fsk_ook_get_bitrate(sx127x *device, float *bitrate) {
-  if (device->active_modem == SX127X_MODULATION_LORA) {
-    return SX127X_ERR_INVALID_ARG;
-  }
+  CHECK_FSK_OOK_MODULATION(device);
   uint32_t bitrate_raw;
   ERROR_CHECK(sx127x_shadow_spi_read_registers(REGBITRATEMSB, &device->spi_device, 2, &bitrate_raw));
   int reg = device->chip_version == SX1276_VERSION ? SX1276_REGBITRATEFRAC : SX1272_REGBITRATEFRAC;
