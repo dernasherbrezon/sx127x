@@ -563,6 +563,25 @@ void test_fsk_ook() {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
   test_registers_fsk_ook(device);
 
+  // out of range bandwidth must be rejected and must not touch the registers
+  uint8_t rxbw = registers[0x12];
+  uint8_t afcbw = registers[0x13];
+  float invalid_bandwidths[] = {0.0f, 1000.0f, 2599.0f, 250001.0f, -5000.0f, NAN};
+  for (size_t i = 0; i < sizeof(invalid_bandwidths) / sizeof(float); i++) {
+    TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_fsk_ook_rx_set_bandwidth(invalid_bandwidths[i], device));
+    TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_fsk_ook_rx_set_afc_bandwidth(invalid_bandwidths[i], device));
+    TEST_ASSERT_EQUAL_INT(rxbw, registers[0x12]);
+    TEST_ASSERT_EQUAL_INT(afcbw, registers[0x13]);
+  }
+  // lower and upper bounds map to valid registers
+  float bandwidth;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_set_bandwidth(2600.0f, device));
+  TEST_ASSERT_EQUAL_INT(0b10111, registers[0x12]);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_get_bandwidth(device, &bandwidth));
+  TEST_ASSERT_EQUAL_FLOAT(2604.0f, (float) ((int) bandwidth));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_set_bandwidth(250000.0f, device));
+  TEST_ASSERT_EQUAL_INT(0b00001, registers[0x12]);
+
   registers[0x1b] = 0xFF;
   registers[0x1c] = 0xF0;
   int32_t frequency_error;

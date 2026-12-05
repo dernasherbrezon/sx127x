@@ -1251,7 +1251,7 @@ int sx127x_fsk_ook_rx_get_afc_auto(sx127x *device, bool *afc_auto);
  * @param bandwidth The single-side channel filter bandwidth. Defined by 2 numbers: mantissa and exponent. Thus approximate requested bandwidth. Minimum is 2600 hz, maximum - 250000 hz. Default: 50000 hz.
  * @param device Pointer to variable to hold the device handle
  * @return int
- *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_ARG   if parameter is invalid or bandwidth is outside of the 2600..250000 hz range
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_afc_bandwidth(float bandwidth, sx127x *device);
@@ -1272,7 +1272,7 @@ int sx127x_fsk_ook_rx_get_afc_bandwidth(sx127x *device, float *bandwidth);
  * @param bandwidth The single-side channel filter bandwidth. Defined by 2 numbers: mantissa and exponent. Thus approximate requested bandwidth. Minimum is 2600 hz, maximum - 250000 hz. Default: 10400 hz.
  * @param device Pointer to variable to hold the device handle
  * @return int
- *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_ARG   if parameter is invalid or bandwidth is outside of the 2600..250000 hz range
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_set_bandwidth(float bandwidth, sx127x *device);

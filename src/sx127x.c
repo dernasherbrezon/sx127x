@@ -19,6 +19,8 @@
 #include <sx127x_registers.h>
 
 #define SX127X_OSCILLATOR_FREQUENCY 32000000.0f
+#define SX127X_FSK_OOK_MIN_BW 2600.0f
+#define SX127X_FSK_OOK_MAX_BW 250000.0f
 #define SX127X_FREQ_ERROR_FACTOR ((1 << 24) / SX127X_OSCILLATOR_FREQUENCY)
 #define SX127X_FSTEP (SX127X_OSCILLATOR_FREQUENCY / (1 << 19))
 #define SX127X_REG_MODEM_CONFIG_3_AGC_ON 0b00000100
@@ -1608,8 +1610,8 @@ int sx127x_fsk_ook_rx_get_afc_auto(sx127x *device, bool *afc_auto) {
   return SX127X_OK;
 }
 
-uint8_t sx127x_fsk_ook_calculate_bw_register(float bandwidth) {
-  float min_tolerance = bandwidth;
+static uint8_t sx127x_fsk_ook_calculate_bw_register(float bandwidth) {
+  float min_tolerance = INFINITY;
   uint8_t result = 0;
   for (uint8_t e = 7; e >= 1; e--) {
     for (int8_t m = 2; m >= 0; m--) {
@@ -1622,6 +1624,11 @@ uint8_t sx127x_fsk_ook_calculate_bw_register(float bandwidth) {
     }
   }
   return result;
+}
+
+static bool sx127x_fsk_ook_is_valid_bw(float bandwidth) {
+  // negated comparison also rejects NaN
+  return bandwidth >= SX127X_FSK_OOK_MIN_BW && bandwidth <= SX127X_FSK_OOK_MAX_BW;
 }
 
 static float sx127x_fsk_ook_calculate_bw(uint8_t value) {
@@ -1647,6 +1654,9 @@ static float sx127x_fsk_ook_calculate_bw(uint8_t value) {
 
 int sx127x_fsk_ook_rx_set_afc_bandwidth(float bandwidth, sx127x *device) {
   CHECK_FSK_OOK_MODULATION(device);
+  if (!sx127x_fsk_ook_is_valid_bw(bandwidth)) {
+    return SX127X_ERR_INVALID_ARG;
+  }
   uint8_t value = sx127x_fsk_ook_calculate_bw_register(bandwidth);
   return sx127x_shadow_spi_write_register(REGAFCBW, &value, 1, &device->spi_device);
 }
@@ -1661,6 +1671,9 @@ int sx127x_fsk_ook_rx_get_afc_bandwidth(sx127x *device, float *bandwidth) {
 
 int sx127x_fsk_ook_rx_set_bandwidth(float bandwidth, sx127x *device) {
   CHECK_FSK_OOK_MODULATION(device);
+  if (!sx127x_fsk_ook_is_valid_bw(bandwidth)) {
+    return SX127X_ERR_INVALID_ARG;
+  }
   uint8_t value = sx127x_fsk_ook_calculate_bw_register(bandwidth);
   return sx127x_shadow_spi_write_register(REGRXBW, &value, 1, &device->spi_device);
 }
