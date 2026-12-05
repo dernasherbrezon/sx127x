@@ -1479,7 +1479,7 @@ int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device) {
     bitrate_value = (value >> 4) & 0xFFFF;
     bitrate_fractional = value & 0x0F;
   } else if (device->active_modem == SX127X_MODULATION_OOK) {
-    if (bitrate < 1200 || bitrate > 25000) {
+    if (bitrate < 1200 || bitrate > 32768) {
       return SX127X_ERR_INVALID_ARG;
     }
     bitrate_value = (uint16_t) (SX127X_OSCILLATOR_FREQUENCY / bitrate);

@@ -932,10 +932,10 @@ void sx127x_lora_cad_set_callback(void (*cad_callback)(void *, int), void *ctx, 
 /**
  * @brief Set the bit rate for the modulation. Bit rate is the FXOSC / bitrate. FSK modulation utilize fractional bits to make this ratio more precise.
  *
- * @param bitrate Default: 4.8 kb/s
+ * @param bitrate Default: 4.8 kb/s. FSK: 1200..300000 b/s. OOK: 1200..32768 b/s
  * @param device Pointer to variable to hold the device handle
  * @return int
- *         - SX127X_ERR_INVALID_ARG   if parameter is invalid
+ *         - SX127X_ERR_INVALID_ARG   if parameter is invalid or outside of the range supported by the active modulation
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device);
