@@ -147,6 +147,83 @@ public class FskTest {
 	}
 
 	@Test
+	public void testDeepSleepVariableDefaults() {
+		String message = LoraTest.createRandom(10);
+
+		rx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
+		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_FSK));
+		rx.deepSleep();
+
+		tx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
+		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
+		tx.sx127x_fsk_ook_tx_set_for_transmission(message);
+		tx.tx(sx127x_modulation_t.SX127X_MODULATION_FSK);
+
+		waitForWakeup();
+
+		LoraTest.assertFrames(rx, message);
+	}
+
+	@Test
+	public void testDeepSleepFixedFormat() {
+		String message = LoraTest.createRandom(10);
+
+		rx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_FIXED, message.length() / 2));
+		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_FSK));
+		rx.deepSleep();
+
+		tx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_FIXED, message.length() / 2));
+		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
+		tx.sx127x_fsk_ook_tx_set_for_transmission(message);
+		tx.tx(sx127x_modulation_t.SX127X_MODULATION_FSK);
+
+		waitForWakeup();
+
+		LoraTest.assertFrames(rx, message);
+	}
+
+	@Test
+	public void testDeepSleepNoCrc() {
+		String message = LoraTest.createRandom(10);
+
+		rx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
+		rx.sx127x_fsk_ook_set_crc(sx127x_crc_type_t.SX127X_CRC_NONE);
+		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_FSK));
+		rx.deepSleep();
+
+		tx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
+		tx.sx127x_fsk_ook_set_crc(sx127x_crc_type_t.SX127X_CRC_NONE);
+		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
+		tx.sx127x_fsk_ook_tx_set_for_transmission(message);
+		tx.tx(sx127x_modulation_t.SX127X_MODULATION_FSK);
+
+		waitForWakeup();
+
+		LoraTest.assertFrames(rx, message);
+	}
+
+	private static void waitForWakeup() {
+		// rx needs some time to wake up
+		int attempts = 3;
+		while (attempts > 0) {
+			try {
+				Thread.sleep(1000);
+			} catch (InterruptedException e1) {
+				Thread.currentThread().interrupt();
+				return;
+			}
+			try {
+				// restore driver state from the chip registers after wakeup
+				rx.sx127x_sync_state();
+				rx.sx127x_handle_interrupt();
+				break;
+			} catch (Exception e) {
+				attempts--;
+			}
+		}
+	}
+
+	@Test
 	public void testReset() {
 		rx.sx127x_set_frequency(frequency);
 		assertEquals(frequency, rx.sx127x_get_frequency());

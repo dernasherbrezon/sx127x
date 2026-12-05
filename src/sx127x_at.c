@@ -1290,6 +1290,13 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     return sx127x_fsk_ook_rx_calibrate(device);
   }
 
+  if (strcmp(cmd_name, "SYNCSTATE") == 0) {
+    if (is_query || param_count != 0) {
+      return SX127X_ERR_INVALID_ARG;
+    }
+    return sx127x_sync_state(device);
+  }
+
   if (strcmp(cmd_name, "IRQ") == 0) {
     if (is_query) {
       return SX127X_ERR_INVALID_ARG;

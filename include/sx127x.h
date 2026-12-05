@@ -386,6 +386,8 @@ struct sx127x_t {
 /**
  * @brief Create device handle and attach to SPI bus.
  *
+ * @note When resuming from the deep sleep, call sx127x_sync_state() right after this function.
+ *
  * @param spi_device spi device
  * @param result Pointer to variable to hold the device handle
  * @return
@@ -632,6 +634,28 @@ int sx127x_lora_get_frequency_hopping(sx127x *device, uint8_t *period);
  *         - SX127X_OK                on success
  */
 int sx127x_dump_registers(uint8_t *output, sx127x *device);
+
+/**
+ * @brief Restore driver state from the chip registers after resuming from the deep sleep.
+ *
+ * The chip keeps its configuration while the host is in the deep sleep, but sx127x_create() initializes
+ * the driver state with defaults: variable packet format, CCITT CRC, explicit header. If the chip was
+ * configured differently, then received packets will be parsed incorrectly or dropped.
+ *
+ * @warning When resuming from the deep sleep, this function MUST be called right after sx127x_create() and
+ *          before any other function. Do not call sx127x_reset() afterwards: it will overwrite the restored state.
+ *          Not required for the cold start, where the chip is configured from scratch.
+ *
+ * Restored: active modem and operating mode (by sx127x_create), packet format and CRC type for FSK/OOK,
+ * implicit header and expected packet length for LoRa.
+ * Not restored: callbacks, frequency hopping table (sx127x_lora_set_frequency_hopping must be called again).
+ *
+ * @param device Device handle created by sx127x_create()
+ * @return
+ *         - SX127X_OK on success
+ *         - other SX127X_ERR_* code if registers cannot be read
+ */
+int sx127x_sync_state(sx127x *device);
 
 /**
  * @brief Reset internal state: shadow registers, internal state

@@ -360,6 +360,10 @@ public class Sx127xAsync {
 		return sendRequestWithCode("AT+IRQ=");
 	}
 
+	public int sx127x_sync_state() {
+		return sendRequestWithCode("AT+SYNCSTATE=");
+	}
+
 	public int deepSleep() {
 		return sendRequestWithCode("AT+DEEPSLEEP=");
 	}

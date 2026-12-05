@@ -1088,6 +1088,30 @@ void sx127x_reset(sx127x *device) {
 #endif
 }
 
+int sx127x_sync_state(sx127x *device) {
+  // sx127x_create re-reads the opmod and the active modem
+  // here restore everything else the driver caches in RAM
+  if (device->active_modem == SX127X_MODULATION_LORA) {
+    sx127x_implicit_header_t header;
+    bool enabled = false;
+    ERROR_CHECK(sx127x_lora_get_implicit_header(device, &header, &enabled));
+    device->use_implicit_header = enabled;
+    device->expected_packet_length = enabled ? header.length : 0;
+  } else if (device->active_modem == SX127X_MODULATION_FSK || device->active_modem == SX127X_MODULATION_OOK) {
+    sx127x_packet_format_t format;
+    uint16_t max_payload_length;
+    ERROR_CHECK(sx127x_fsk_ook_get_packet_format(device, &format, &max_payload_length));
+    sx127x_crc_type_t crc_type;
+    ERROR_CHECK(sx127x_fsk_ook_get_crc(device, &crc_type));
+    device->fsk_ook_format = format;
+    device->fsk_crc_type = crc_type;
+    // no packet is being processed right now
+    device->expected_packet_length = 0;
+    device->fsk_ook_packet_sent_received = 0;
+  }
+  return SX127X_OK;
+}
+
 void sx127x_tx_set_callback(void (*tx_callback)(void *), void *ctx, sx127x *device) {
   device->tx_callback = tx_callback;
   device->tx_callback_ctx = ctx;

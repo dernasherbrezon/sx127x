@@ -227,7 +227,6 @@ public class LoraTest {
 
 	@Test
 	public void testDeepSleep() {
-		String message = createRandom(2);
 		rx.sx127x_lora_set_implicit_header(null);
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		rx.deepSleep();
@@ -235,6 +234,8 @@ public class LoraTest {
 		sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
 		tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
+		
+		String message = createRandom(2);
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
 
@@ -248,6 +249,7 @@ public class LoraTest {
 				return;
 			}
 			try {
+				rx.sx127x_sync_state();
 				rx.sx127x_handle_interrupt();
 				break;
 			} catch (Exception e) {
