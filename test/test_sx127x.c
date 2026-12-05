@@ -29,6 +29,24 @@ void cad_callback(void *local_device, int cad_detected) {
   cad_status = cad_detected;
 }
 
+void test_fsk_ook_reserved_opmod() {
+  sx127x_modulation_t modulations[] = {SX127X_MODULATION_FSK, SX127X_MODULATION_OOK};
+  sx127x_mode_t reserved[] = {SX127X_MODE_RX_SINGLE, SX127X_MODE_CAD};
+  for (size_t i = 0; i < sizeof(modulations) / sizeof(modulations[0]); i++) {
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, modulations[i], device));
+    uint8_t opmod_register = registers[0x01];
+    for (size_t j = 0; j < sizeof(reserved) / sizeof(reserved[0]); j++) {
+      TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_set_opmod(reserved[j], modulations[i], device));
+      // register and cached state must stay untouched
+      TEST_ASSERT_EQUAL_INT(opmod_register, registers[0x01]);
+      TEST_ASSERT_EQUAL_INT(SX127X_MODE_STANDBY, device->opmod);
+    }
+  }
+  // still valid for LoRa
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_SINGLE, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_CAD, SX127X_MODULATION_LORA, device));
+}
+
 void test_fsk_ook_rx() {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
@@ -999,6 +1017,7 @@ int main(void) {
   RUN_TEST(test_fsk_ook_tx);
   RUN_TEST(test_fsk_ook_beacon);
   RUN_TEST(test_fsk_ook_rx);
+  RUN_TEST(test_fsk_ook_reserved_opmod);
   RUN_TEST(test_fsk_ook_rx_overrun);
   RUN_TEST(test_lora_low_datarate_optimization);
   RUN_TEST(test_cache_multibyte_read);

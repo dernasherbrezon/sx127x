@@ -667,6 +667,10 @@ int sx127x_create(void *spi_device, sx127x *result) {
 }
 
 int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x *device) {
+  // RX single and CAD are reserved in FSK/OOK (datasheet p.93)
+  if ((modulation == SX127X_MODULATION_FSK || modulation == SX127X_MODULATION_OOK) && (opmod == SX127X_MODE_RX_SINGLE || opmod == SX127X_MODE_CAD)) {
+    return SX127X_ERR_INVALID_ARG;
+  }
   // LongRangeMode can only be changed in sleep mode
   if ((device->active_modem & 0b10000000) != (modulation & 0b10000000)) {
     // put into sleep first with the current modulation
