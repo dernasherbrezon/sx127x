@@ -694,7 +694,7 @@ int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x
       ERROR_CHECK(sx127x_append_register(REGDIOMAPPING1, SX127X_DIO0_CAD_DONE, 0b00111111, &device->spi_device));
     }
   } else if (modulation == SX127X_MODULATION_FSK || modulation == SX127X_MODULATION_OOK) {
-    if (opmod == SX127X_MODE_RX_CONT || opmod == SX127X_MODE_RX_SINGLE) {
+    if (opmod == SX127X_MODE_RX_CONT) {
       ERROR_CHECK(sx127x_append_register(REGDIOMAPPING1, SX127X_FSK_DIO0_PAYLOAD_READY | SX127X_FSK_DIO1_FIFO_LEVEL | SX127X_FSK_DIO2_SYNCADDRESS, 0b00000011, &device->spi_device));
       ERROR_CHECK(sx127x_append_register(REGDIOMAPPING2, SX127X_FSK_DIO4_PREAMBLE_DETECT | 0b00000001, 0b00111110, &device->spi_device));
       // configure fifo level threshold for rx
