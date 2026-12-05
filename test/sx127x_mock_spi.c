@@ -1,6 +1,7 @@
 #include "unity.h"
 #include <string.h>
 #include <sx127x_spi.h>
+#include "sx127x_mock_spi.h"
 
 uint8_t sx127x_mock_expected_response[4096];
 size_t sx127x_mock_expected_response_length = 0;

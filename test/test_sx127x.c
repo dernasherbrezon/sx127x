@@ -13,23 +13,23 @@ int cad_status = 0;
 uint8_t *registers = NULL;
 uint8_t registers_length = 255;
 
-uint8_t *rx_callback_data = NULL;
-uint16_t rx_callback_data_length = 0;
+static uint8_t *rx_callback_data = NULL;
+static uint16_t rx_callback_data_length = 0;
 
-void tx_callback(void *local_device) {
+static void tx_callback(void *local_device) {
   transmitted = 1;
 }
 
-void rx_callback(void *local_device, uint8_t *data, uint16_t data_length) {
+static void rx_callback(void *local_device, uint8_t *data, uint16_t data_length) {
   rx_callback_data = data;
   rx_callback_data_length = data_length;
 }
 
-void cad_callback(void *local_device, int cad_detected) {
+static void cad_callback(void *local_device, int cad_detected) {
   cad_status = cad_detected;
 }
 
-void test_fsk_ook_reserved_opmod() {
+static void test_fsk_ook_reserved_opmod(void) {
   sx127x_modulation_t modulations[] = {SX127X_MODULATION_FSK, SX127X_MODULATION_OOK};
   sx127x_mode_t reserved[] = {SX127X_MODE_RX_SINGLE, SX127X_MODE_CAD};
   for (size_t i = 0; i < sizeof(modulations) / sizeof(modulations[0]); i++) {
@@ -47,7 +47,7 @@ void test_fsk_ook_reserved_opmod() {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_CAD, SX127X_MODULATION_LORA, device));
 }
 
-void test_fsk_ook_rx() {
+static void test_fsk_ook_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
   sx127x_rx_set_callback(rx_callback, device, device);
@@ -169,7 +169,7 @@ void test_fsk_ook_rx() {
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
 }
 
-void test_fsk_ook_rx_overrun() {
+static void test_fsk_ook_rx_overrun(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_crc(SX127X_CRC_NONE, device));
@@ -219,7 +219,7 @@ void test_fsk_ook_rx_overrun() {
   TEST_ASSERT_EQUAL_INT(0, device->expected_packet_length);
 }
 
-void test_fsk_ook_beacon() {
+static void test_fsk_ook_beacon(void) {
   uint8_t data[] = {0xCA, 0xFE};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, sizeof(data), device));
@@ -272,7 +272,7 @@ void test_fsk_ook_beacon() {
   TEST_ASSERT_EQUAL_INT(0b00000000, registers[0x31]);
 }
 
-void test_fsk_ook_tx() {
+static void test_fsk_ook_tx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
   sx127x_tx_set_callback(tx_callback, device, device);
@@ -393,7 +393,7 @@ void test_fsk_ook_tx() {
   TEST_ASSERT_EQUAL_INT(1, transmitted);
 }
 
-void test_lora_tx() {
+static void test_lora_tx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
   sx127x_tx_set_callback(tx_callback, device, device);
 
@@ -417,7 +417,7 @@ void test_lora_tx() {
   TEST_ASSERT_EQUAL_INT(1, transmitted);
 }
 
-void test_lora_tx_base_address() {
+static void test_lora_tx_base_address(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
   // chip power-on default
   registers[0x0e] = 0x80;
@@ -444,7 +444,7 @@ void test_lora_tx_base_address() {
   spi_assert_write(payload, 10);
 }
 
-void test_lora_rx() {
+static void test_lora_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(0b00000000, registers[0x40]);
   uint8_t payload[255];
@@ -473,7 +473,7 @@ void test_lora_rx() {
   TEST_ASSERT_EQUAL_INT(header.length, rx_callback_data_length);
 }
 
-void test_lora_implicit_header_multiple_packets() {
+static void test_lora_implicit_header_multiple_packets(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
   sx127x_rx_set_callback(rx_callback, device, device);
   sx127x_implicit_header_t header = {
@@ -504,7 +504,7 @@ void test_lora_implicit_header_multiple_packets() {
   TEST_ASSERT_EQUAL_INT(5, rx_callback_data_length);
 }
 
-void test_lora_packet_exceeds_buffer() {
+static void test_lora_packet_exceeds_buffer(void) {
 #if CONFIG_SX127X_MAX_PACKET_SIZE < 255
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
   sx127x_rx_set_callback(rx_callback, device, device);
@@ -527,7 +527,7 @@ void test_lora_packet_exceeds_buffer() {
 #endif
 }
 
-void test_lora_cad() {
+static void test_lora_cad(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_CAD, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(0b10000000, registers[0x40]);
   sx127x_lora_cad_set_callback(cad_callback, device, device);
@@ -540,7 +540,7 @@ void test_lora_cad() {
   TEST_ASSERT_EQUAL_INT(0, cad_status);
 }
 
-void test_fsk_ook_rssi() {
+static void test_fsk_ook_rssi(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
 
   int16_t rssi;
@@ -574,7 +574,7 @@ void test_fsk_ook_rssi() {
   TEST_ASSERT_EQUAL_INT(-15, rssi);
 }
 
-void test_fsk_ook() {
+static void test_fsk_ook(void) {
   test_registers_fsk_ook(device);
 
   registers[0x42] = SX1272_VERSION;
@@ -633,7 +633,7 @@ void test_fsk_ook() {
   TEST_ASSERT_EQUAL_INT(0b01000001, registers[0x3b]); // + previous configuration
 }
 
-void test_lora() {
+static void test_lora(void) {
   test_registers_lora(device);
 
   registers[0x42] = SX1272_VERSION;
@@ -658,7 +658,7 @@ void test_lora() {
   TEST_ASSERT_EQUAL_INT(-2, frequency_error);
 }
 
-void test_init_restores_chip_state() {
+static void test_init_restores_chip_state(void) {
   // chip keeps receiving while MCU is in deep sleep
   registers[0x01] = SX127X_MODULATION_LORA | SX127X_MODE_RX_CONT;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
@@ -666,7 +666,7 @@ void test_init_restores_chip_state() {
   TEST_ASSERT_EQUAL_INT(SX127X_MODE_RX_CONT, device->opmod);
 }
 
-void test_init_failure() {
+static void test_init_failure(void) {
   spi_mock_registers(registers, SX127X_ERR_INVALID_ARG);
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_create(NULL, device));
   registers[0x42] = 0x13;
@@ -674,7 +674,7 @@ void test_init_failure() {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_VERSION, sx127x_create(NULL, device));
 }
 
-void test_lora_low_datarate_optimization() {
+static void test_lora_low_datarate_optimization(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
   // symbol duration is mandatory to be optimized when above 16ms
   const struct {
@@ -724,7 +724,7 @@ static void simulate_lora_interrupt(uint8_t irq_flags) {
   sx127x_handle_interrupt(device);
 }
 
-void test_lora_fhss_hopping() {
+static void test_lora_fhss_hopping(void) {
   uint64_t frequencies[] = {868000000, 868500000, 869000000};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 3, device));
@@ -769,7 +769,7 @@ static void fhss_hop_to_channel2() {
   callback_invoked = 0;
 }
 
-void test_lora_fhss_channel0() {
+static void test_lora_fhss_channel0(void) {
   uint64_t frequencies[] = {868000000, 868500000, 869000000};
   uint8_t payload[] = {0xCA, 0xFE};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
@@ -818,7 +818,7 @@ void test_lora_fhss_channel0() {
   TEST_ASSERT_FREQUENCY(868500000, chip_frequency());
 }
 
-void test_lora_fhss_disabled() {
+static void test_lora_fhss_disabled(void) {
   uint64_t frequencies[] = {868000000, 868500000, 869000000};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
   sx127x_tx_set_callback(fhss_tx_callback, device, device);
@@ -859,7 +859,7 @@ void test_lora_fhss_disabled() {
   TEST_ASSERT_FREQUENCY(869500000, chip_frequency());
 }
 
-void test_lora_fhss_invalid_channel0() {
+static void test_lora_fhss_invalid_channel0(void) {
   uint64_t frequencies[] = {868000000};
   uint64_t invalid[] = {1};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
@@ -882,7 +882,7 @@ void test_lora_fhss_invalid_channel0() {
   TEST_ASSERT_FREQUENCY(868000000, chip_frequency());
 }
 
-void test_cache_multibyte_read() {
+static void test_cache_multibyte_read(void) {
   // chip was configured before deep sleep, so nothing is cached yet
   registers[REGFRFMSB] = 0xD9;
   registers[REGFRFMID] = 0x40;
@@ -908,7 +908,7 @@ void test_cache_multibyte_read() {
   TEST_ASSERT_EQUAL_INT(0b01000000, registers[REGPACKETCONFIG2]);
 }
 
-void test_cache_modem_switch() {
+static void test_cache_modem_switch(void) {
   // FSK preamble LSB and LoRa ModemConfig3 share the same address
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_preamble_length(8, device));
@@ -932,7 +932,7 @@ void test_cache_modem_switch() {
   TEST_ASSERT_EQUAL_INT(0b00001100, value);
 }
 
-void test_get_preamble_length_size() {
+static void test_get_preamble_length_size(void) {
   struct {
     uint16_t value;
     uint16_t guard;
@@ -943,7 +943,7 @@ void test_get_preamble_length_size() {
   TEST_ASSERT_EQUAL_HEX16(0xBEEF, result.guard);
 }
 
-void test_fsk_ook_tx_opmod() {
+static void test_fsk_ook_tx_opmod(void) {
   // switch between FSK and OOK
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_OOK, device));
@@ -963,7 +963,7 @@ void test_fsk_ook_tx_opmod() {
   TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_FSK | SX127X_MODE_STANDBY, registers[REGOPMODE]);
 }
 
-void test_modem_switch_before_configuration() {
+static void test_modem_switch_before_configuration(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
   // FIFO threshold must be written into FSK registers
@@ -972,7 +972,8 @@ void test_modem_switch_before_configuration() {
   TEST_ASSERT_EQUAL_HEX8(0, registers[REGFIFOTHRESH]);
 }
 
-void tearDown() {
+void tearDown(void);
+void tearDown(void) {
   if (device != NULL) {
     free(device);
     device = NULL;
@@ -987,7 +988,8 @@ void tearDown() {
   rx_callback_data_length = 0;
 }
 
-void setUp() {
+void setUp(void);
+void setUp(void) {
   registers = (uint8_t *) malloc(registers_length * sizeof(uint8_t));
   memset(registers, 0, registers_length);
   spi_mock_registers(registers, SX127X_OK);

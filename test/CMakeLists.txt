@@ -2,8 +2,12 @@ cmake_minimum_required(VERSION 3.5)
 project(sx127x_test C)
 
 set(CMAKE_C_STANDARD 99)
-
+SET(CMAKE_C_FLAGS  "${CMAKE_C_FLAGS} -Wmissing-prototypes")
 find_package(PkgConfig REQUIRED)
+
+add_library(sx127xlib
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src/sx127x.c
+)
 
 enable_testing()
 
@@ -11,20 +15,20 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/unity-2.5.2/src/)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../include)
 
 add_executable(test_sx127x
-    ${CMAKE_CURRENT_SOURCE_DIR}/../src/sx127x.c
     ${CMAKE_CURRENT_SOURCE_DIR}/test_sx127x.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sx127x_mock_spi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/unity-2.5.2/src/unity.c
     ${CMAKE_CURRENT_SOURCE_DIR}/test_registers.c
 )
+target_link_libraries(test_sx127x sx127xlib)
 add_test(NAME test_sx127x COMMAND test_sx127x)
 
 add_executable(test_sx127x_at
-        ${CMAKE_CURRENT_SOURCE_DIR}/../src/sx127x.c
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/sx127x_at.c
         ${CMAKE_CURRENT_SOURCE_DIR}/test_sx127x_at.c
         ${CMAKE_CURRENT_SOURCE_DIR}/sx127x_mock_spi.c
         ${CMAKE_CURRENT_SOURCE_DIR}/unity-2.5.2/src/unity.c
         ${CMAKE_CURRENT_SOURCE_DIR}/test_registers.c
 )
+target_link_libraries(test_sx127x_at sx127xlib)
 add_test(NAME test_sx127x_at COMMAND test_sx127x_at)

@@ -157,7 +157,7 @@ static const char *format_preamble_type(sx127x_preamble_type_t preamble) {
   }
 }
 
-sx127x_ook_peak_thresh_step_t parse_peak_step(const char *str) {
+static sx127x_ook_peak_thresh_step_t parse_peak_step(const char *str) {
   if (strcmp(str, "SX127X_0_5_DB") == 0) return SX127X_0_5_DB;
   if (strcmp(str, "SX127X_1_0_DB") == 0) return SX127X_1_0_DB;
   if (strcmp(str, "SX127X_1_5_DB") == 0) return SX127X_1_5_DB;

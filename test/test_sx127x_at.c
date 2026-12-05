@@ -27,7 +27,7 @@ static int at_command_with_hex(const char *prefix, size_t bytes) {
   return at_command(command);
 }
 
-void test_at_invalid_input() {
+static void test_at_invalid_input(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+"));
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+="));
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+REG?=200"));
@@ -52,7 +52,7 @@ void test_at_invalid_input() {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command(beacon));
 }
 
-void test_at_frequency_hopping() {
+static void test_at_frequency_hopping(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+OPMOD=SX127X_MODE_STANDBY,SX127X_MODULATION_LORA"));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, at_command("AT+FREQHOP=5,868000000,868500000"));
   TEST_ASSERT_EQUAL_INT(2, device->frequencies_length);
@@ -66,7 +66,8 @@ void test_at_frequency_hopping() {
   TEST_ASSERT_EQUAL_INT(0, device->frequencies_length);
 }
 
-void tearDown() {
+void tearDown(void);
+void tearDown(void) {
   if (device != NULL) {
     free(device);
     device = NULL;
@@ -77,7 +78,8 @@ void tearDown() {
   }
 }
 
-void setUp() {
+void setUp(void);
+void setUp(void) {
   registers = (uint8_t *) malloc(registers_length * sizeof(uint8_t));
   memset(registers, 0, registers_length);
   spi_mock_registers(registers, SX127X_OK);

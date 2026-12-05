@@ -114,7 +114,7 @@ static uint8_t sx1272_bw[] = {0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b
 static uint8_t sx1276_cr[] = {0b00000010, 0b00000100, 0b00000110, 0b00001000};
 static uint8_t sx1272_cr[] = {0b00001000, 0b00010000, 0b00011000, 0b00100000};
 
-int sx127x_shadow_spi_read_registers(int reg, shadow_spi_device_t *spi_device, size_t data_length, uint32_t *result) {
+static int sx127x_shadow_spi_read_registers(int reg, shadow_spi_device_t *spi_device, size_t data_length, uint32_t *result) {
 #ifdef CONFIG_SX127X_DISABLE_SPI_CACHE
   return sx127x_spi_read_registers(reg, spi_device->spi_device, data_length, result);
 #else
@@ -153,12 +153,12 @@ int sx127x_shadow_spi_read_registers(int reg, shadow_spi_device_t *spi_device, s
 #endif
 }
 
-int sx127x_shadow_spi_read_buffer(int reg, uint8_t *buffer, size_t buffer_length, shadow_spi_device_t *spi_device) {
+static int sx127x_shadow_spi_read_buffer(int reg, uint8_t *buffer, size_t buffer_length, shadow_spi_device_t *spi_device) {
   // it's always REG_FIFO
   return sx127x_spi_read_buffer(reg, buffer, buffer_length, spi_device->spi_device);
 }
 
-int sx127x_shadow_spi_write_register(int reg, const uint8_t *data, size_t data_length, shadow_spi_device_t *spi_device) {
+static int sx127x_shadow_spi_write_register(int reg, const uint8_t *data, size_t data_length, shadow_spi_device_t *spi_device) {
   int code = sx127x_spi_write_register(reg, data, data_length, spi_device->spi_device);
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   if (code != SX127X_OK || spi_device->shadow_registers_sync[reg] == SHADOW_IGNORE) {
@@ -170,7 +170,7 @@ int sx127x_shadow_spi_write_register(int reg, const uint8_t *data, size_t data_l
   return code;
 }
 
-int sx127x_shadow_spi_write_buffer(int reg, const uint8_t *buffer, size_t buffer_length, shadow_spi_device_t *spi_device) {
+static int sx127x_shadow_spi_write_buffer(int reg, const uint8_t *buffer, size_t buffer_length, shadow_spi_device_t *spi_device) {
   int code = sx127x_spi_write_buffer(reg, buffer, buffer_length, spi_device->spi_device);
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   if (code != SX127X_OK || spi_device->shadow_registers_sync[reg] == SHADOW_IGNORE) {
@@ -236,7 +236,7 @@ int sx127x_read_register(int reg, shadow_spi_device_t *spi_device, uint8_t *resu
 #endif
 }
 
-int sx127x_append_register(int reg, uint8_t value, uint8_t mask, shadow_spi_device_t *spi_device) {
+static int sx127x_append_register(int reg, uint8_t value, uint8_t mask, shadow_spi_device_t *spi_device) {
   uint8_t previous = 0;
   ERROR_CHECK(sx127x_read_register(reg, spi_device, &previous));
   uint8_t data[] = {(previous & mask) | value};
@@ -351,7 +351,7 @@ static int sx127x_reload_low_datarate_optimization(sx127x *device) {
   }
 }
 
-int sx127x_fsk_ook_read_fixed_packet_length(sx127x *device, uint16_t *packet_length) {
+static int sx127x_fsk_ook_read_fixed_packet_length(sx127x *device, uint16_t *packet_length) {
   uint16_t result;
   uint8_t value;
   ERROR_CHECK(sx127x_read_register(REGPACKETCONFIG2, &device->spi_device, &value));
@@ -362,7 +362,7 @@ int sx127x_fsk_ook_read_fixed_packet_length(sx127x *device, uint16_t *packet_len
   return SX127X_OK;
 }
 
-int sx127x_fsk_ook_is_address_filtered(sx127x *device, bool *address_filtered) {
+static int sx127x_fsk_ook_is_address_filtered(sx127x *device, bool *address_filtered) {
   uint8_t value;
   ERROR_CHECK(sx127x_read_register(REGPACKETCONFIG1, &device->spi_device, &value));
   value = (value & 0b00000110);
@@ -371,7 +371,7 @@ int sx127x_fsk_ook_is_address_filtered(sx127x *device, bool *address_filtered) {
 }
 
 // ignore status code here. it will be returned in the read_payload function
-void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
+static void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
   uint8_t remaining_fifo = FIFO_SIZE_FSK;
   if (device->expected_packet_length == 0) {
     uint16_t packet_length;
@@ -456,7 +456,7 @@ void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
   }
 }
 
-int sx127x_fsk_ook_get_rssi(sx127x *device) {
+static int sx127x_fsk_ook_save_rssi(sx127x *device) {
   uint8_t value;
   ERROR_CHECK(sx127x_read_register(REGRSSIVALUE_FSK, &device->spi_device, &value));
   device->fsk_rssi_available = true;
@@ -473,7 +473,7 @@ static void sx127x_fsk_ook_reset_state(sx127x *device) {
 }
 
 
-void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
+static void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
   uint8_t irq;
   ERROR_CHECK_NOCODE(sx127x_read_register(REGIRQFLAGS2, &device->spi_device, &irq));
   if ((device->opmod == SX127X_MODE_RX_CONT || device->opmod == SX127X_MODE_RX_SINGLE) && (irq & SX127X_FSK_IRQ_FIFO_OVERRUN) != 0) {
@@ -543,12 +543,12 @@ void sx127x_fsk_ook_handle_interrupt(sx127x *device) {
       // if not RX irq, then try preamble detect
       ERROR_CHECK_NOCODE(sx127x_read_register(REGIRQFLAGS1, &device->spi_device, &irq));
       if ((irq & SX127X_FSK_IRQ_PREAMBLE_DETECT) != 0 && !device->fsk_rssi_available) {
-        sx127x_fsk_ook_get_rssi(device);
+        sx127x_fsk_ook_save_rssi(device);
         return;
       }
       // if preamble dio not attached, then try sync_address match
       if ((irq & SX127X_FSK_IRQ_SYNC_ADDRESS_MATCH) != 0 && !device->fsk_rssi_available) {
-        sx127x_fsk_ook_get_rssi(device);
+        sx127x_fsk_ook_save_rssi(device);
         return;
       }
     }
@@ -571,7 +571,7 @@ static void sx127x_lora_reset_hop_channel(sx127x *device) {
   ERROR_CHECK_NOCODE(sx127x_set_frequency(device->frequencies[0], device));
 }
 
-void sx127x_lora_handle_interrupt(sx127x *device) {
+static void sx127x_lora_handle_interrupt(sx127x *device) {
   uint8_t value;
   ERROR_CHECK_NOCODE(sx127x_read_register(REGIRQFLAGS, &device->spi_device, &value));
   ERROR_CHECK_NOCODE(sx127x_shadow_spi_write_register(REGIRQFLAGS, &value, 1, &device->spi_device));
@@ -1319,7 +1319,7 @@ int sx127x_lora_get_ppm_offset(sx127x *device, int32_t *frequency_error) {
   return SX127X_OK;
 }
 
-int sx127x_fsk_ook_tx_set_for_transmission_with_remaining(uint16_t data_length, sx127x *device) {
+static int sx127x_fsk_ook_tx_set_for_transmission_with_remaining(uint16_t data_length, sx127x *device) {
   uint8_t to_send;
   if (data_length > FIFO_SIZE_FSK) {
     to_send = FIFO_SIZE_FSK;
