@@ -18,9 +18,10 @@ public class Sx127xAsyncTest {
 
 	@BeforeClass
 	public static void init() {
-		rx = new Sx127xAsync(System.getProperty("rx"), 10000, "rx", rxCallback);
+		String[] devices = LoraTest.findDevices();
+		rx = new Sx127xAsync(devices[0], 10000, "rx", rxCallback);
 		rx.start();
-		tx = new Sx127xAsync(System.getProperty("tx"), 10000, "tx", txCallback);
+		tx = new Sx127xAsync(devices[1], 10000, "tx", txCallback);
 		tx.start();
 
 		String freqStr = System.getProperty("freq");

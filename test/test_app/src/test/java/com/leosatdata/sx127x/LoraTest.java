@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -21,9 +22,10 @@ public class LoraTest {
 
 	@BeforeClass
 	public static void init() {
-		rx = new Sx127x(System.getProperty("rx"), 10000, "rx");
+		String[] devices = findDevices();
+		rx = new Sx127x(devices[0], 10000, "rx");
 		rx.start();
-		tx = new Sx127x(System.getProperty("tx"), 10000, "tx");
+		tx = new Sx127x(devices[1], 10000, "tx");
 		tx.start();
 
 		String freqStr = System.getProperty("freq");
@@ -234,7 +236,7 @@ public class LoraTest {
 		sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
 		tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		tx.sx127x_lora_tx_set_explicit_header(txHeader);
-		
+
 		String message = createRandom(2);
 		tx.sx127x_lora_tx_set_for_transmission(message);
 		tx.tx(sx127x_modulation_t.SX127X_MODULATION_LORA);
@@ -319,6 +321,25 @@ public class LoraTest {
 			result.append(String.format("%02x", (byte) (r.nextInt() % 255)));
 		}
 		return result.toString().toUpperCase();
+	}
+
+	public static String[] findDevices() {
+		String rx = System.getProperty("rx");
+		String tx = System.getProperty("tx");
+		if (rx != null && tx != null) {
+			return new String[] { rx, tx };
+		}
+		List<String> candidates = new ArrayList<>();
+		for (File cur : new File("/dev").listFiles()) {
+			if (!cur.getName().startsWith("tty.usbserial")) {
+				continue;
+			}
+			candidates.add(cur.getAbsolutePath());
+		}
+		if (candidates.size() != 2) {
+			throw new IllegalArgumentException("unable to auto-detect serial devices. found " + candidates.size());
+		}
+		return new String[] { candidates.get(0), candidates.get(1) };
 	}
 
 }

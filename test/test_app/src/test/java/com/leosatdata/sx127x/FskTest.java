@@ -17,9 +17,10 @@ public class FskTest {
 
 	@BeforeClass
 	public static void init() {
-		rx = new Sx127x(System.getProperty("rx"), 10000, "rx");
+		String[] devices = LoraTest.findDevices();
+		rx = new Sx127x(devices[0], 10000, "rx");
 		rx.start();
-		tx = new Sx127x(System.getProperty("tx"), 10000, "tx");
+		tx = new Sx127x(devices[1], 10000, "tx");
 		tx.start();
 
 		String freqStr = System.getProperty("freq");
