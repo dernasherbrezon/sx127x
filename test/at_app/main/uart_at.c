@@ -28,10 +28,10 @@
 
 #define ERROR_CHECK_ON_CREATE(x)        \
   do {                        \
-    esp_err_t __err_rc = (x); \
-    if (__err_rc != 0) {                \
+    esp_err_t code = (x); \
+    if (code != 0) {                \
       uart_at_handler_destroy(result);                                  \
-      return __err_rc;        \
+      return code;        \
     }                         \
   } while (0)
 

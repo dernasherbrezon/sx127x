@@ -81,16 +81,16 @@ static const uint32_t sx127x_timer_resolution_us[] = {0, 64, 4100, 262000};
 
 #define ERROR_CHECK(x)           \
   do {                           \
-    int __err_rc = (x);          \
-    if (__err_rc != SX127X_OK) { \
-      return __err_rc;           \
+    int code = (x);          \
+    if (code != SX127X_OK) { \
+      return code;           \
     }                            \
   } while (0)
 
 #define ERROR_CHECK_NOCODE(x)    \
   do {                           \
-    int __err_rc = (x);          \
-    if (__err_rc != SX127X_OK) { \
+    int code = (x);          \
+    if (code != SX127X_OK) { \
       return;                    \
     }                            \
   } while (0)

@@ -21,18 +21,18 @@
 #define TEST_FREQUENCY 868200000
 #define LINUX_ERROR_CHECK(x)                                                       \
   do {                                                                             \
-    int __err_rc = (x);                                                            \
-    if (__err_rc != 0) {                                                           \
-      fprintf(stderr, "failed at %s:%d code: %d\n", __FILE__, __LINE__, __err_rc); \
+    int code = (x);                                                            \
+    if (code != 0) {                                                           \
+      fprintf(stderr, "failed at %s:%d code: %d\n", __FILE__, __LINE__, code); \
       return EXIT_FAILURE;                                                         \
     }                                                                              \
   } while (0)
 
 #define LINUX_NO_CODE_ERROR_CHECK(x)                                               \
   do {                                                                             \
-    int __err_rc = (x);                                                            \
-    if (__err_rc != 0) {                                                           \
-      fprintf(stderr, "failed at %s:%d code: %d\n", __FILE__, __LINE__, __err_rc); \
+    int code = (x);                                                            \
+    if (code != 0) {                                                           \
+      fprintf(stderr, "failed at %s:%d code: %d\n", __FILE__, __LINE__, code); \
       return;                                                                      \
     }                                                                              \
   } while (0)

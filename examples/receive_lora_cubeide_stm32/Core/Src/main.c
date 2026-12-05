@@ -50,9 +50,9 @@
 
 #define ERROR_CHECK(x)                                                                 \
   do {                                                                                 \
-    int __err_rc = (x);                                                                \
-    if (__err_rc != HAL_OK) {                                                          \
-      stm_log("invalid response code: %d at %s:%d\r\n", __err_rc, __func__, __LINE__); \
+    int code = (x);                                                                \
+    if (code != HAL_OK) {                                                          \
+      stm_log("invalid response code: %d at %s:%d\r\n", code, __func__, __LINE__); \
       Error_Handler();                                                                 \
     }                                                                                  \
   } while (0)

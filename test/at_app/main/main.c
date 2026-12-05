@@ -43,9 +43,9 @@
 
 #define ERROR_CHECK(x)           \
   do {                           \
-    int __err_rc = (x);          \
-    if (__err_rc != SX127X_OK) { \
-      return __err_rc;           \
+    int code = (x);          \
+    if (code != SX127X_OK) { \
+      return code;           \
     }                            \
   } while (0)
 
