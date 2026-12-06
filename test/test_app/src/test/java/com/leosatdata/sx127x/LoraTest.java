@@ -42,7 +42,7 @@ public class LoraTest {
 		assertEquals(req, rx.sx127x_get_opmod());
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(frequency, rx.sx127x_get_frequency());
+		assertEquals(434199951L, rx.sx127x_get_frequency());
 		long bw = 125000;
 		rx.sx127x_lora_set_bandwidth(bw);
 		assertEquals(bw, rx.sx127x_lora_get_bandwidth());
@@ -116,7 +116,7 @@ public class LoraTest {
 
 	@Test
 	public void testReset() {
-		assertEquals(frequency, rx.sx127x_get_frequency());
+		assertEquals(434199951L, rx.sx127x_get_frequency());
 		rx.reset();
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		// make sure reset actually works

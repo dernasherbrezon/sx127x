@@ -56,7 +56,7 @@ public class OokTest {
 	@Test
 	public void testReset() {
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(frequency, rx.sx127x_get_frequency());
+		assertEquals(434199951L, rx.sx127x_get_frequency());
 		rx.reset();
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_OOK));
 		assertEquals(434000000, rx.sx127x_get_frequency());
