@@ -1837,7 +1837,7 @@ int sx127x_fsk_set_data_shaping(sx127x_fsk_data_shaping_t data_shaping, sx127x_p
 }
 
 int sx127x_fsk_get_data_shaping(sx127x *device, sx127x_fsk_data_shaping_t *data_shaping, sx127x_pa_ramp_t *pa_ramp) {
-  CHECK_FSK_OOK_MODULATION(device);
+  CHECK_MODULATION(device, SX127X_MODULATION_FSK);
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(REGPARAMP, &device->spi_device, &raw));
   *data_shaping = raw & 0b01100000;
