@@ -49,10 +49,12 @@ int sx127x_spi_read_buffer(int reg, uint8_t *buffer, size_t buffer_length, void 
   if (buffer_length > SPI_MAX_TRANSFER_SIZE) {
     return SX127X_ERR_NO_MEM;
   }
-  uint8_t rx_buf[SPI_MAX_TRANSFER_SIZE + 1] = {0};
-  uint8_t tx_buf[SPI_MAX_TRANSFER_SIZE + 1] = {0};
+  // intentionally not zero-initialized: only the first buffer_length + 1 bytes are used
+  uint8_t rx_buf[SPI_MAX_TRANSFER_SIZE + 1];
+  uint8_t tx_buf[SPI_MAX_TRANSFER_SIZE + 1];
   struct spi_ioc_transfer tr = {0};
   tx_buf[0] = ((uint8_t) reg & 0x7F);
+  memset(tx_buf + 1, 0, buffer_length);
   tr.tx_buf = (__u64)tx_buf;
   tr.rx_buf = (__u64)rx_buf;
   tr.len = buffer_length + 1;
@@ -90,7 +92,8 @@ int sx127x_spi_write_buffer(int reg, const uint8_t *buffer, size_t buffer_length
   if (buffer_length > SPI_MAX_TRANSFER_SIZE) {
     return SX127X_ERR_NO_MEM;
   }
-  uint8_t tx_buf[SPI_MAX_TRANSFER_SIZE + 1] = {0};
+  // intentionally not zero-initialized: only the first buffer_length + 1 bytes are used
+  uint8_t tx_buf[SPI_MAX_TRANSFER_SIZE + 1];
   struct spi_ioc_transfer tr = {0};
   memcpy(tx_buf + 1, buffer, buffer_length);
   tx_buf[0] = reg | 0x80;
