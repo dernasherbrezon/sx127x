@@ -1532,6 +1532,7 @@ int sx127x_fsk_get_fdev(sx127x *device, float *frequency_deviation) {
 }
 
 int sx127x_ook_get_ook_thresh_type(sx127x *device, sx127x_ook_thresh_type_t *type) {
+  CHECK_MODULATION(device, SX127X_MODULATION_OOK);
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(REGOOKPEAK, &device->spi_device, &raw));
   *type = raw & 0b00011000;
@@ -1575,6 +1576,7 @@ int sx127x_ook_rx_set_avg_mode(sx127x_ook_avg_offset_t avg_offset, sx127x_ook_av
 }
 
 int sx127x_ook_rx_get_avg_mode(sx127x *device, sx127x_ook_avg_offset_t *avg_offset, sx127x_ook_avg_thresh_t *avg_thresh) {
+  CHECK_MODULATION(device, SX127X_MODULATION_OOK);
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(REGOOKAVG, &device->spi_device, &raw));
   *avg_offset = raw & 0b1100;
