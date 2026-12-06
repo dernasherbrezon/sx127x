@@ -372,7 +372,6 @@ static int sx127x_fsk_ook_is_address_filtered(sx127x *device, bool *address_filt
 
 // ignore status code here. it will be returned in the read_payload function
 static void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
-  uint8_t remaining_fifo = FIFO_SIZE_FSK;
   if (device->expected_packet_length == 0) {
     uint16_t packet_length;
     if (device->fsk_ook_format == SX127X_FIXED) {
@@ -387,7 +386,6 @@ static void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
         return;
       }
       packet_length = value;
-      remaining_fifo--;
     } else {
       return;
     }
@@ -405,7 +403,6 @@ static void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
         return;
       }
       device->expected_packet_length--;
-      remaining_fifo--;
     }
   }
 
@@ -429,30 +426,14 @@ static void sx127x_fsk_ook_read_payload_batch(bool read_batch, sx127x *device) {
     }
     device->fsk_ook_packet_sent_received += batch_size;
   } else {
-    // shortcut here for packets less than max fifo size
-    if (device->fsk_ook_packet_sent_received == 0 && device->expected_packet_length <= remaining_fifo) {
-      int code = sx127x_shadow_spi_read_buffer(REGFIFO, device->packet, device->expected_packet_length, &device->spi_device);
-      if (code != SX127X_OK) {
-        return;
-      }
-      device->fsk_ook_packet_sent_received = device->expected_packet_length;
-    } else {
-      // else read remaining bytes one by one and check FIFO_EMPTY irq
-      uint8_t irq;
-      do {
-        uint8_t value;
-        int code = sx127x_read_register(REGFIFO, &device->spi_device, &value);
-        if (code != SX127X_OK) {
-          return;
-        }
-        device->packet[device->fsk_ook_packet_sent_received] = value;
-        device->fsk_ook_packet_sent_received++;
-        code = sx127x_read_register(REGIRQFLAGS2, &device->spi_device, &irq);
-        if (code != SX127X_OK) {
-          return;
-        }
-      } while ((irq & SX127X_FSK_IRQ_FIFO_EMPTY) == 0 && device->fsk_ook_packet_sent_received < device->expected_packet_length);
+    // the number of bytes in FIFO is known: PAYLOAD_READY means the whole packet is there, FIFO_LEVEL means at least
+    // threshold + 1 bytes which is more than the tail. No need to poll FIFO_EMPTY, so read everything in one burst
+    uint8_t remaining = (uint8_t) (device->expected_packet_length - device->fsk_ook_packet_sent_received);
+    int code = sx127x_shadow_spi_read_buffer(REGFIFO, device->packet + device->fsk_ook_packet_sent_received, remaining, &device->spi_device);
+    if (code != SX127X_OK) {
+      return;
     }
+    device->fsk_ook_packet_sent_received = device->expected_packet_length;
   }
 }
 

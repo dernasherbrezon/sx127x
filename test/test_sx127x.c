@@ -169,6 +169,31 @@ static void test_fsk_ook_rx(void) {
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
 }
 
+static void test_fsk_ook_rx_tail_burst(void) {
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_crc(SX127X_CRC_NONE, device));
+  sx127x_rx_set_callback(rx_callback, device, device);
+
+  uint8_t payload[256];
+  for (int i = 1; i < sizeof(payload); i++) {
+    payload[i] = i - 1;
+  }
+  payload[0] = 100;
+  spi_mock_fifo(payload, 101, SX127X_OK);
+  registers[0x3f] = 0b00100000;  // fifolevel
+  sx127x_handle_interrupt(device);
+  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  sx127x_mock_fifo_register_reads = 0;
+  sx127x_mock_fifo_buffer_reads = 0;
+  sx127x_handle_interrupt(device);
+  TEST_ASSERT_EQUAL_INT(payload[0], rx_callback_data_length);
+  TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
+  // the tail is known: no FIFO_EMPTY polling, just one burst
+  TEST_ASSERT_EQUAL_INT(0, sx127x_mock_fifo_register_reads);
+  TEST_ASSERT_EQUAL_INT(1, sx127x_mock_fifo_buffer_reads);
+}
+
 static void test_fsk_ook_rx_overrun(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
@@ -1036,6 +1061,7 @@ int main(void) {
   RUN_TEST(test_fsk_ook_beacon);
   RUN_TEST(test_fsk_ook_rx);
   RUN_TEST(test_fsk_ook_reserved_opmod);
+  RUN_TEST(test_fsk_ook_rx_tail_burst);
   RUN_TEST(test_fsk_ook_rx_overrun);
   RUN_TEST(test_lora_low_datarate_optimization);
   RUN_TEST(test_cache_multibyte_read);
