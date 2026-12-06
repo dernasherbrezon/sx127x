@@ -38,10 +38,12 @@ extern "C" {
 #define MAX_NUMBER_OF_REGISTERS 0x71
 
 #define SX127X_OK 0                      /*!< esp_err_t value indicating success (no error) */
+#define SX127X_ERR_NO_MEM 0x101          /*!< Out of memory or requested buffer is too large */
 #define SX127X_ERR_INVALID_ARG 0x102     /*!< Invalid argument */
 #define SX127X_ERR_INVALID_STATE 0x103   /*!< Invalid state. Most likely function is not applicable for the selected modem */
 #define SX127X_ERR_NOT_FOUND 0x105       /*!< Requested resource not found */
 #define SX127X_ERR_INVALID_VERSION 0x10A /*!< Version was invalid */
+#define SX127X_ERR_SPI 0x10B             /*!< SPI communication with the chip failed */
 
 #ifndef CONFIG_SX127X_MAX_PACKET_SIZE
 #define CONFIG_SX127X_MAX_PACKET_SIZE MAX_PACKET_SIZE_FSK_FIXED

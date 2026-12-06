@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 #include <arpa/inet.h>
-#include <errno.h>
 #include <linux/spi/spidev.h>
 #include <string.h>
+#include <sx127x.h>
 #include <sx127x_spi.h>
 #include <sys/ioctl.h>
 
@@ -22,7 +22,7 @@
 
 int sx127x_spi_read_registers(int reg, void *spi_device, size_t data_length, uint32_t *result) {
   if (data_length == 0 || data_length > 4) {
-    return -1;
+    return SX127X_ERR_INVALID_ARG;
   }
   struct spi_ioc_transfer tr;
   memset(&tr, 0, sizeof(tr));
@@ -34,20 +34,20 @@ int sx127x_spi_read_registers(int reg, void *spi_device, size_t data_length, uin
   int code = ioctl(*(int *) spi_device, SPI_IOC_MESSAGE(1), &tr);
   if (code == -1) {
     *result = 0;
-    return errno;
+    return SX127X_ERR_SPI;
   }
   // first >> 8 shift is to remove garbage received during tx
   // second shift is to actually trim uint32 to the expected length
   *result = ntohl(rx_buf >> 8) >> (4 - data_length) * 8;
-  return 0;
+  return SX127X_OK;
 }
 
 int sx127x_spi_read_buffer(int reg, uint8_t *buffer, size_t buffer_length, void *spi_device) {
   if (buffer_length < 1) {
-    return 0;
+    return SX127X_OK;
   }
   if (buffer_length > SPI_MAX_TRANSFER_SIZE) {
-    return ENOMEM;
+    return SX127X_ERR_NO_MEM;
   }
   uint8_t rx_buf[SPI_MAX_TRANSFER_SIZE + 1] = {0};
   uint8_t tx_buf[SPI_MAX_TRANSFER_SIZE + 1] = {0};
@@ -58,16 +58,16 @@ int sx127x_spi_read_buffer(int reg, uint8_t *buffer, size_t buffer_length, void 
   tr.len = buffer_length + 1;
   int code = ioctl(*(int *) spi_device, SPI_IOC_MESSAGE(1), &tr);
   if (code == -1) {
-    return errno;
+    return SX127X_ERR_SPI;
   }
   // shift 1 byte to the right
   memcpy(buffer, rx_buf + 1, buffer_length);
-  return 0;
+  return SX127X_OK;
 }
 
 int sx127x_spi_write_register(int reg, const uint8_t *data, size_t data_length, void *spi_device) {
   if (data_length == 0 || data_length > 4) {
-    return -1;
+    return SX127X_ERR_INVALID_ARG;
   }
   struct spi_ioc_transfer tr;
   memset(&tr, 0, sizeof(tr));
@@ -78,17 +78,17 @@ int sx127x_spi_write_register(int reg, const uint8_t *data, size_t data_length, 
   tr.len = data_length + 1;
   int code = ioctl(*(int *) spi_device, SPI_IOC_MESSAGE(1), &tr);
   if (code == -1) {
-    return errno;
+    return SX127X_ERR_SPI;
   }
-  return 0;
+  return SX127X_OK;
 }
 
 int sx127x_spi_write_buffer(int reg, const uint8_t *buffer, size_t buffer_length, void *spi_device) {
   if (buffer_length < 1) {
-    return 0;
+    return SX127X_OK;
   }
   if (buffer_length > SPI_MAX_TRANSFER_SIZE) {
-    return ENOMEM;
+    return SX127X_ERR_NO_MEM;
   }
   uint8_t tx_buf[SPI_MAX_TRANSFER_SIZE + 1] = {0};
   struct spi_ioc_transfer tr = {0};
@@ -98,7 +98,7 @@ int sx127x_spi_write_buffer(int reg, const uint8_t *buffer, size_t buffer_length
   tr.len = buffer_length + 1;
   int code = ioctl(*(int *) spi_device, SPI_IOC_MESSAGE(1), &tr);
   if (code == -1) {
-    return errno;
+    return SX127X_ERR_SPI;
   }
-  return 0;
+  return SX127X_OK;
 }
