@@ -18,11 +18,11 @@
 #include <sx127x_spi.h>
 #include <sx127x_registers.h>
 
-#define SX127X_OSCILLATOR_FREQUENCY 32000000.0f
+#define SX127X_OSCILLATOR_FREQUENCY 32000000ULL
 #define SX127X_FSK_OOK_MIN_BW 2600.0f
 #define SX127X_FSK_OOK_MAX_BW 250000.0f
-#define SX127X_FREQ_ERROR_FACTOR ((1 << 24) / SX127X_OSCILLATOR_FREQUENCY)
-#define SX127X_FSTEP (SX127X_OSCILLATOR_FREQUENCY / (1 << 19))
+#define SX127X_FREQ_ERROR_FACTOR ((float) (1 << 24) / (float) SX127X_OSCILLATOR_FREQUENCY)
+#define SX127X_FSTEP ((float) SX127X_OSCILLATOR_FREQUENCY / (1 << 19))
 #define SX127X_REG_MODEM_CONFIG_3_AGC_ON 0b00000100
 #define SX127X_REG_MODEM_CONFIG_3_AGC_OFF 0b00000000
 
@@ -752,7 +752,7 @@ int sx127x_set_frequency(uint64_t frequency, sx127x *device) {
 int sx127x_get_frequency(sx127x *device, uint64_t *frequency) {
   uint32_t frequency_raw;
   ERROR_CHECK(sx127x_shadow_spi_read_registers(REGFRFMSB, &device->spi_device, 3, &frequency_raw));
-  *frequency = (uint64_t) (frequency_raw * SX127X_OSCILLATOR_FREQUENCY) >> 19;
+  *frequency = ((uint64_t) frequency_raw * SX127X_OSCILLATOR_FREQUENCY) >> 19;
   return SX127X_OK;
 }
 
@@ -1479,14 +1479,14 @@ int sx127x_fsk_ook_set_bitrate(float bitrate, sx127x *device) {
     if (bitrate < 1200 || bitrate > 300000) {
       return SX127X_ERR_INVALID_ARG;
     }
-    uint32_t value = (uint32_t) (SX127X_OSCILLATOR_FREQUENCY * 16.0 / bitrate);
+    uint32_t value = (uint32_t) ((double) SX127X_OSCILLATOR_FREQUENCY * 16.0 / bitrate);
     bitrate_value = (value >> 4) & 0xFFFF;
     bitrate_fractional = value & 0x0F;
   } else if (device->active_modem == SX127X_MODULATION_OOK) {
     if (bitrate < 1200 || bitrate > 32768) {
       return SX127X_ERR_INVALID_ARG;
     }
-    bitrate_value = (uint16_t) (SX127X_OSCILLATOR_FREQUENCY / bitrate);
+    bitrate_value = (uint16_t) ((float) SX127X_OSCILLATOR_FREQUENCY / bitrate);
     bitrate_fractional = 0;
   } else {
     return SX127X_ERR_INVALID_STATE;
@@ -1509,7 +1509,7 @@ int sx127x_fsk_ook_get_bitrate(sx127x *device, float *bitrate) {
     ERROR_CHECK(sx127x_shadow_spi_read_registers(reg, &device->spi_device, 1, &bitrate_fractional));
     value += (float) bitrate_fractional / 16.0f;
   }
-  *bitrate = SX127X_OSCILLATOR_FREQUENCY / value;
+  *bitrate = (float) SX127X_OSCILLATOR_FREQUENCY / (float) value;
   return SX127X_OK;
 }
 
@@ -1619,7 +1619,7 @@ static uint8_t sx127x_fsk_ook_calculate_bw_register(float bandwidth) {
   uint8_t result = 0;
   for (uint8_t e = 7; e >= 1; e--) {
     for (int8_t m = 2; m >= 0; m--) {
-      float point = SX127X_OSCILLATOR_FREQUENCY / (float) (((4 * m) + 16) * ((uint32_t) 1 << (e + 2)));
+      float point = (float) SX127X_OSCILLATOR_FREQUENCY / (float) (((4 * m) + 16) * ((uint32_t) 1 << (e + 2)));
       float current_tolerance = fabsf(bandwidth - point);
       if (current_tolerance < min_tolerance) {
         result = ((m << 3) | e);
@@ -1653,7 +1653,7 @@ static float sx127x_fsk_ook_calculate_bw(uint8_t value) {
       mantissa = 0;
       break;
   }
-  return SX127X_OSCILLATOR_FREQUENCY / (mantissa * ((uint32_t) 1 << ((value & 0b111) + 2)));
+  return (float) SX127X_OSCILLATOR_FREQUENCY / (mantissa * ((uint32_t) 1 << ((value & 0b111) + 2)));
 }
 
 int sx127x_fsk_ook_rx_set_afc_bandwidth(float bandwidth, sx127x *device) {

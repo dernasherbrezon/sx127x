@@ -999,6 +999,22 @@ void setUp(void) {
   spi_mock_write(SX127X_OK);
 }
 
+static void test_set_frequency_exact(void) {
+  // with float arithmetic these were off by up to 2 steps
+  uint64_t frequencies[] = {137000012, 433920000, 868100000, 868200012, 868300001, 869525000, 915000000, 923300000, 960000000};
+  for (size_t i = 0; i < sizeof(frequencies) / sizeof(uint64_t); i++) {
+    char message[32];
+    snprintf(message, sizeof(message), "case %d", (int) i);
+    uint64_t expected_raw = (frequencies[i] << 19) / 32000000ULL;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_set_frequency(frequencies[i], device), message);
+    uint64_t raw = ((uint64_t) registers[REGFRFMSB] << 16) | ((uint64_t) registers[REGFRFMID] << 8) | registers[REGFRFLSB];
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(expected_raw, raw, message);
+    uint64_t actual;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_get_frequency(device, &actual), message);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE((expected_raw * 32000000ULL) >> 19, actual, message);
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_lora);
@@ -1027,5 +1043,6 @@ int main(void) {
   RUN_TEST(test_get_preamble_length_size);
   RUN_TEST(test_fsk_ook_tx_opmod);
   RUN_TEST(test_modem_switch_before_configuration);
+  RUN_TEST(test_set_frequency_exact);
   return UNITY_END();
 }

@@ -14,7 +14,8 @@ void test_registers_fsk_ook(sx127x *device) {
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_set_frequency(868200012, device), "unable to sx127x_set_frequency");
   uint64_t frequency;
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_get_frequency(device, &frequency), "unable to sx127x_get_frequency");
-  TEST_ASSERT_EQUAL_MESSAGE(868200000, frequency, "invalid frequency");
+  // 868200012 is truncated to the closest lower 61 Hz step
+  TEST_ASSERT_EQUAL_MESSAGE(868199951, frequency, "invalid frequency");
 
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_rx_set_lna_gain(SX127X_LNA_GAIN_G4, device), "unable to sx127x_rx_set_lna_gain");
   sx127x_gain_t lna_gain;
@@ -195,7 +196,8 @@ void test_registers_lora(sx127x *device) {
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_set_frequency(868200012, device), "unable to sx127x_set_frequency LORA");
   uint64_t frequency;
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_get_frequency(device, &frequency), "unable to sx127x_get_frequency LORA");
-  TEST_ASSERT_EQUAL_MESSAGE(868200000, frequency, "invalid frequency");
+  // 868200012 is truncated to the closest lower 61 Hz step
+  TEST_ASSERT_EQUAL_MESSAGE(868199951, frequency, "invalid frequency");
 
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_set_bandwidth(SX127X_BW_125000, device), "unable to sx127x_lora_set_bandwidth");
   sx127x_bw_t bandwidth;
