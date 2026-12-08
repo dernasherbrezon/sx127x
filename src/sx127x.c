@@ -651,6 +651,7 @@ int sx127x_create(void *spi_device, sx127x *result) {
   result->spi_device.shadow_registers_sync[REGTEMP] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGIRQFLAGS1] = SHADOW_IGNORE;
   result->spi_device.shadow_registers_sync[REGIRQFLAGS2] = SHADOW_IGNORE;
+  result->spi_device.shadow_registers_sync[0x3a] = SHADOW_IGNORE;
 #endif
 
   int code = sx127x_read_register(REGVERSION, &result->spi_device, &result->chip_version);
