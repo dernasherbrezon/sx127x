@@ -194,6 +194,27 @@ static void sx127x_shadow_invalidate_modem_registers(shadow_spi_device_t *spi_de
 #endif
 }
 
+// Errata 2.1 "Sensitivity Optimization with a 500 kHz Bandwidth". SX1276/77/78 only.
+// Improves sensitivity, but the transceiver works without it, so SPI errors are ignored
+static void sx127x_apply_errata21(sx127x *device, sx127x_bw_t bandwidth, uint64_t frequency) {
+  uint8_t value = 0x03;
+  if (bandwidth == SX127X_BW_500000) {
+    if (frequency >= 862000000ULL && frequency <= 1020000000ULL) {
+      value = 0x64;
+    } else if (frequency >= 410000000ULL && frequency <= 525000000ULL) {
+      value = 0x7F;
+    }
+  }
+  if (value == 0x03) {
+    // register 0x3a is selected automatically by the chip
+    sx127x_shadow_spi_write_register(0x36, &value, 1, &device->spi_device);
+    return;
+  }
+  uint8_t optimize1 = 0x02;
+  sx127x_shadow_spi_write_register(0x36, &optimize1, 1, &device->spi_device);
+  sx127x_shadow_spi_write_register(0x3a, &value, 1, &device->spi_device);
+}
+
 int sx127x_write_register(int reg, uint8_t value, shadow_spi_device_t *spi_device) {
   if (reg < 0 || reg >= MAX_NUMBER_OF_REGISTERS) {
     return SX127X_ERR_INVALID_ARG;
@@ -727,6 +748,12 @@ int sx127x_set_frequency(uint64_t frequency, sx127x *device) {
   uint64_t adjusted = (frequency << 19) / SX127X_OSCILLATOR_FREQUENCY;
   uint8_t data[] = {(uint8_t) (adjusted >> 16), (uint8_t) (adjusted >> 8), (uint8_t) (adjusted >> 0)};
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGFRFMSB, data, 3, &device->spi_device));
+  if (device->chip_version == SX1276_VERSION && device->active_modem == SX127X_MODULATION_LORA) {
+    sx127x_bw_t bandwidth;
+    if (sx127x_lora_get_bandwidth(device, &bandwidth) == SX127X_OK) {
+      sx127x_apply_errata21(device, bandwidth, frequency);
+    }
+  }
   return SX127X_OK;
 }
 
@@ -815,7 +842,16 @@ int sx127x_lora_set_bandwidth(sx127x_bw_t bandwidth, sx127x *device) {
   } else {
     ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG1, sx1276_bw[bandwidth], 0b00001111, &device->spi_device));
   }
-  return sx127x_reload_low_datarate_optimization(device);
+  ERROR_CHECK(sx127x_reload_low_datarate_optimization(device));
+  if (device->chip_version == SX1276_VERSION) {
+    uint64_t frequency = 0;
+    if (bandwidth == SX127X_BW_500000) {
+      // only needed for 500kHz. On failure 0 falls back to the default 0x03
+      sx127x_get_frequency(device, &frequency);
+    }
+    sx127x_apply_errata21(device, bandwidth, frequency);
+  }
+  return SX127X_OK;
 }
 
 int sx127x_lora_set_spreading_factor(sx127x_sf_t spreading_factor, sx127x *device) {
