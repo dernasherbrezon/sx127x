@@ -194,27 +194,6 @@ static void sx127x_shadow_invalidate_modem_registers(shadow_spi_device_t *spi_de
 #endif
 }
 
-// Errata 2.1 "Sensitivity Optimization with a 500 kHz Bandwidth". SX1276/77/78 only.
-// Improves sensitivity, but the transceiver works without it, so SPI errors are ignored
-static void sx127x_apply_errata21(sx127x *device, sx127x_bw_t bandwidth, uint64_t frequency) {
-  uint8_t value = 0x03;
-  if (bandwidth == SX127X_BW_500000) {
-    if (frequency >= 862000000ULL && frequency <= 1020000000ULL) {
-      value = 0x64;
-    } else if (frequency >= 410000000ULL && frequency <= 525000000ULL) {
-      value = 0x7F;
-    }
-  }
-  if (value == 0x03) {
-    // register 0x3a is selected automatically by the chip
-    sx127x_shadow_spi_write_register(0x36, &value, 1, &device->spi_device);
-    return;
-  }
-  uint8_t optimize1 = 0x02;
-  sx127x_shadow_spi_write_register(0x36, &optimize1, 1, &device->spi_device);
-  sx127x_shadow_spi_write_register(0x3a, &value, 1, &device->spi_device);
-}
-
 int sx127x_write_register(int reg, uint8_t value, shadow_spi_device_t *spi_device) {
   if (reg < 0 || reg >= MAX_NUMBER_OF_REGISTERS) {
     return SX127X_ERR_INVALID_ARG;
@@ -298,6 +277,100 @@ int sx127x_lora_get_bandwidth(sx127x *device, sx127x_bw_t *bandwidth) {
   } else {
     *bandwidth = (raw & 0b11110000) >> 4;
   }
+  return SX127X_OK;
+}
+
+// Errata 2.1 and 2.3 improve the receiver of SX1276/77/78 in LoRa mode. sx127x_set_opmod applies them when entering
+// RX and reverts them otherwise. Both functions can be called from any state.
+//
+// Errata 2.3 shifts RegFrf up by the bandwidth if it is below 500kHz. Offsets are in RegFrf steps (61Hz), so they can
+// be removed without rounding errors. Indexed by sx127x_bw_t
+static const uint16_t errata23_frf_offset[] = {128, 171, 256, 341, 512, 683, 0, 0, 0};
+static const uint8_t errata23_if_freq[] = {0x48, 0x44, 0x44, 0x44, 0x44, 0x44, 0x40, 0x40, 0x40};
+
+static bool sx127x_is_receive_mode(sx127x_mode_t opmod) {
+  return opmod == SX127X_MODE_FSRX || opmod == SX127X_MODE_RX_CONT || opmod == SX127X_MODE_RX_SINGLE || opmod == SX127X_MODE_CAD;
+}
+
+static uint64_t sx127x_frf_to_frequency(uint32_t frf) {
+  return ((uint64_t) frf * SX127X_OSCILLATOR_FREQUENCY) >> 19;
+}
+
+static int sx127x_write_frf(uint32_t frf, sx127x *device) {
+  uint8_t data[] = {(uint8_t) (frf >> 16), (uint8_t) (frf >> 8), (uint8_t) (frf >> 0)};
+  return sx127x_shadow_spi_write_register(REGFRFMSB, data, 3, &device->spi_device);
+}
+
+// restore device->frf from the chip, for example after deep sleep
+static int sx127x_read_frf(sx127x *device) {
+  ERROR_CHECK(sx127x_shadow_spi_read_registers(REGFRFMSB, &device->spi_device, 3, &device->frf));
+  if (device->chip_version != SX1276_VERSION || device->active_modem != SX127X_MODULATION_LORA) {
+    return SX127X_OK;
+  }
+  uint8_t detect_optimize;
+  ERROR_CHECK(sx127x_read_register(REGDETECTOPTIMIZE, &device->spi_device, &detect_optimize));
+  sx127x_bw_t bandwidth;
+  ERROR_CHECK(sx127x_lora_get_bandwidth(device, &bandwidth));
+  // bit 7 is cleared only by errata 2.3
+  if ((detect_optimize & 0b10000000) == 0 && bandwidth < SX127X_BW_500000) {
+    device->frf -= errata23_frf_offset[bandwidth];
+  }
+  return SX127X_OK;
+}
+
+// must be called only in LoRa mode
+static int sx127x_apply_errata(sx127x *device) {
+  if (device->chip_version != SX1276_VERSION) {
+    return SX127X_OK;
+  }
+  sx127x_bw_t bandwidth;
+  ERROR_CHECK(sx127x_lora_get_bandwidth(device, &bandwidth));
+
+  // errata 2.1 "Sensitivity Optimization with a 500 kHz Bandwidth"
+  uint64_t frequency = sx127x_frf_to_frequency(device->frf);
+  uint8_t optimize1 = 0x03;
+  uint8_t optimize2 = 0;  // selected automatically by the chip
+  if (bandwidth == SX127X_BW_500000) {
+    if (frequency >= 862000000ULL && frequency <= 1020000000ULL) {
+      optimize1 = 0x02;
+      optimize2 = 0x64;
+    } else if (frequency >= 410000000ULL && frequency <= 525000000ULL) {
+      optimize1 = 0x02;
+      optimize2 = 0x7F;
+    }
+  }
+  ERROR_CHECK(sx127x_shadow_spi_write_register(0x36, &optimize1, 1, &device->spi_device));
+  if (optimize2 != 0) {
+    ERROR_CHECK(sx127x_shadow_spi_write_register(0x3a, &optimize2, 1, &device->spi_device));
+  }
+
+  // errata 2.3 "Receiver Spurious Reception of a LoRa Signal"
+  if (bandwidth < SX127X_BW_500000) {
+    ERROR_CHECK(sx127x_write_frf(device->frf + errata23_frf_offset[bandwidth], device));
+    // disable automatic IF
+    ERROR_CHECK(sx127x_append_register(REGDETECTOPTIMIZE, 0b00000000, 0b01111111, &device->spi_device));
+    ERROR_CHECK(sx127x_shadow_spi_write_register(0x2F, &errata23_if_freq[bandwidth], 1, &device->spi_device));
+    uint8_t value = 0x00;
+    ERROR_CHECK(sx127x_shadow_spi_write_register(0x30, &value, 1, &device->spi_device));
+  } else {
+    ERROR_CHECK(sx127x_write_frf(device->frf, device));
+    ERROR_CHECK(sx127x_append_register(REGDETECTOPTIMIZE, 0b10000000, 0b01111111, &device->spi_device));
+  }
+  device->errata = SX127X_ERRATA_APPLIED;
+  return SX127X_OK;
+}
+
+// errata 2.1 doesn't affect TX, so only errata 2.3 has to be reverted
+static int sx127x_revert_errata(sx127x *device) {
+  if (device->chip_version == SX1276_VERSION) {
+    ERROR_CHECK(sx127x_write_frf(device->frf, device));
+    // in FSK/OOK the same address is a different register
+    if (device->active_modem == SX127X_MODULATION_LORA) {
+      // enable automatic IF
+      ERROR_CHECK(sx127x_append_register(REGDETECTOPTIMIZE, 0b10000000, 0b01111111, &device->spi_device));
+    }
+  }
+  device->errata = SX127X_ERRATA_NOT_APPLIED;
   return SX127X_OK;
 }
 
@@ -564,13 +637,22 @@ static int sx127x_lora_rx_read_payload(sx127x *device, uint8_t length) {
   return sx127x_shadow_spi_read_buffer(REGFIFO, device->packet, length, &device->spi_device);
 }
 
+// sx127x_set_opmod is not called between hops, so errata have to be applied here
+static int sx127x_lora_hop(uint64_t frequency, sx127x *device) {
+  ERROR_CHECK(sx127x_set_frequency(frequency, device));
+  if (!sx127x_is_receive_mode(device->opmod)) {
+    return SX127X_OK;
+  }
+  return sx127x_apply_errata(device);
+}
+
 // every packet starts on channel 0, so return to it once the current packet is over
 static void sx127x_lora_reset_hop_channel(sx127x *device) {
   if (device->frequencies_length == 0) {
     return;
   }
   device->current_frequency = 0;
-  ERROR_CHECK_NOCODE(sx127x_set_frequency(device->frequencies[0], device));
+  ERROR_CHECK_NOCODE(sx127x_lora_hop(device->frequencies[0], device));
 }
 
 static void sx127x_lora_handle_interrupt(sx127x *device) {
@@ -617,7 +699,7 @@ static void sx127x_lora_handle_interrupt(sx127x *device) {
     if (device->current_frequency >= device->frequencies_length) {
       device->current_frequency = 0;
     }
-    ERROR_CHECK_NOCODE(sx127x_set_frequency(device->frequencies[device->current_frequency], device));
+    ERROR_CHECK_NOCODE(sx127x_lora_hop(device->frequencies[device->current_frequency], device));
     device->current_frequency++;
     return;
   }
@@ -666,13 +748,19 @@ int sx127x_create(void *spi_device, sx127x *result) {
   // read current modem state
   // there is no way for application to determine it's state on startup or after deep sleep
   // must be after sx127x_reset, which assumes the chip was just powered on
-  return sx127x_get_opmod(result, &result->opmod, &result->active_modem);
+  ERROR_CHECK(sx127x_get_opmod(result, &result->opmod, &result->active_modem));
+  return sx127x_read_frf(result);
 }
 
 int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x *device) {
   // RX single and CAD are reserved in FSK/OOK (datasheet p.93)
   if ((modulation == SX127X_MODULATION_FSK || modulation == SX127X_MODULATION_OOK) && (opmod == SX127X_MODE_RX_SINGLE || opmod == SX127X_MODE_CAD)) {
     return SX127X_ERR_INVALID_ARG;
+  }
+  bool lora_receive = modulation == SX127X_MODULATION_LORA && sx127x_is_receive_mode(opmod);
+  // must be before switching the modem, because LoRa registers are not accessible after that
+  if (!lora_receive && device->errata != SX127X_ERRATA_NOT_APPLIED) {
+    ERROR_CHECK(sx127x_revert_errata(device));
   }
   // LongRangeMode can only be changed in sleep mode
   if ((device->active_modem & 0b10000000) != (modulation & 0b10000000)) {
@@ -684,6 +772,9 @@ int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x
     // invalid cache because different modulations have different registers
     sx127x_shadow_invalidate_modem_registers(&device->spi_device);
     device->active_modem = modulation;
+  }
+  if (lora_receive && device->errata != SX127X_ERRATA_APPLIED) {
+    ERROR_CHECK(sx127x_apply_errata(device));
   }
   // enforce DIO mappings for RX and TX
   if (modulation == SX127X_MODULATION_LORA) {
@@ -747,21 +838,14 @@ int sx127x_set_frequency(uint64_t frequency, sx127x *device) {
     return SX127X_ERR_INVALID_ARG;
   }
   uint64_t adjusted = (frequency << 19) / SX127X_OSCILLATOR_FREQUENCY;
-  uint8_t data[] = {(uint8_t) (adjusted >> 16), (uint8_t) (adjusted >> 8), (uint8_t) (adjusted >> 0)};
-  ERROR_CHECK(sx127x_shadow_spi_write_register(REGFRFMSB, data, 3, &device->spi_device));
-  if (device->chip_version == SX1276_VERSION && device->active_modem == SX127X_MODULATION_LORA) {
-    sx127x_bw_t bandwidth;
-    if (sx127x_lora_get_bandwidth(device, &bandwidth) == SX127X_OK) {
-      sx127x_apply_errata21(device, bandwidth, frequency);
-    }
-  }
+  ERROR_CHECK(sx127x_write_frf((uint32_t) adjusted, device));
+  device->frf = (uint32_t) adjusted;
+  device->errata = SX127X_ERRATA_UNKNOWN;
   return SX127X_OK;
 }
 
 int sx127x_get_frequency(sx127x *device, uint64_t *frequency) {
-  uint32_t frequency_raw;
-  ERROR_CHECK(sx127x_shadow_spi_read_registers(REGFRFMSB, &device->spi_device, 3, &frequency_raw));
-  *frequency = ((uint64_t) frequency_raw * SX127X_OSCILLATOR_FREQUENCY) >> 19;
+  *frequency = sx127x_frf_to_frequency(device->frf);
   return SX127X_OK;
 }
 
@@ -843,16 +927,8 @@ int sx127x_lora_set_bandwidth(sx127x_bw_t bandwidth, sx127x *device) {
   } else {
     ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG1, sx1276_bw[bandwidth], 0b00001111, &device->spi_device));
   }
-  ERROR_CHECK(sx127x_reload_low_datarate_optimization(device));
-  if (device->chip_version == SX1276_VERSION) {
-    uint64_t frequency = 0;
-    if (bandwidth == SX127X_BW_500000) {
-      // only needed for 500kHz. On failure 0 falls back to the default 0x03
-      sx127x_get_frequency(device, &frequency);
-    }
-    sx127x_apply_errata21(device, bandwidth, frequency);
-  }
-  return SX127X_OK;
+  device->errata = SX127X_ERRATA_UNKNOWN;
+  return sx127x_reload_low_datarate_optimization(device);
 }
 
 int sx127x_lora_set_spreading_factor(sx127x_sf_t spreading_factor, sx127x *device) {
@@ -870,6 +946,8 @@ int sx127x_lora_set_spreading_factor(sx127x_sf_t spreading_factor, sx127x *devic
     detection_optimize = 0xc3;
     detection_threshold = 0x0a;
   }
+  // writing REGDETECTOPTIMIZE overrides errata 2.3
+  device->errata = SX127X_ERRATA_UNKNOWN;
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGDETECTOPTIMIZE, &detection_optimize, 1, &device->spi_device));
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGDETECTIONTHRESHOLD, &detection_threshold, 1, &device->spi_device));
   ERROR_CHECK(sx127x_append_register(REGMODEMCONFIG2, spreading_factor, 0b00001111, &device->spi_device));
@@ -1103,6 +1181,8 @@ void sx127x_reset(sx127x *device) {
   device->frequencies_length = 0;
   device->current_frequency = 0;
   device->lora_tx_base_addr = LORA_TX_BASE_ADDR_UNKNOWN;
+  device->errata = SX127X_ERRATA_UNKNOWN;
+  device->frf = 0x6C8000;  // 434MHz, the chip default
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   for (size_t i = 0; i < MAX_NUMBER_OF_REGISTERS; i++) {
     if (device->spi_device.shadow_registers_sync[i] == SHADOW_CACHED) {

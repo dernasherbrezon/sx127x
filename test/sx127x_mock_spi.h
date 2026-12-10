@@ -7,6 +7,8 @@
 // number of FIFO reads done one register at a time and in bursts
 extern size_t sx127x_mock_fifo_register_reads;
 extern size_t sx127x_mock_fifo_buffer_reads;
+// registers 0x0d-0x3f of the modem which is not selected at the moment
+extern uint8_t sx127x_mock_inactive_page[0x40];
 
 void spi_mock_registers(uint8_t *expected, int code);
 

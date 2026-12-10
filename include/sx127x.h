@@ -341,6 +341,12 @@ typedef struct {
 #endif
 } shadow_spi_device_t;
 
+typedef enum {
+  SX127X_ERRATA_UNKNOWN = 0,  // configuration was changed, errata have to be applied or reverted again
+  SX127X_ERRATA_APPLIED,
+  SX127X_ERRATA_NOT_APPLIED
+} sx127x_errata_state_t;
+
 /**
  * @brief Device handle
  *
@@ -383,6 +389,11 @@ struct sx127x_t {
 
   // LoRa FifoTxBaseAddr as known by the driver. Larger than 0xFF means "not read from the chip yet"
   uint16_t lora_tx_base_addr;
+
+  // RegFrf of the frequency set by the user. The chip might have a different value because of errata 2.3
+  uint32_t frf;
+  // whether the chip is configured for RX according to errata 2.1 and 2.3
+  sx127x_errata_state_t errata;
 };
 
 /**
@@ -426,6 +437,10 @@ int sx127x_get_opmod(sx127x *device, sx127x_mode_t *mode, sx127x_modulation_t *m
 
 /**
  * @brief Set frequency for RX or TX.
+ *
+ * SX1276/77/78 in LoRa mode: errata 2.1 and 2.3 are applied by sx127x_set_opmod, so call it after changing frequency,
+ * bandwidth or spreading factor. While receiving with bandwidth below 500kHz, RegFrf is shifted up by the bandwidth.
+ * sx127x_get_frequency returns the frequency set here, but a register dump shows the shifted value.
  *
  * @param frequency Frequency in hz.
  * @param device Pointer to variable to hold the device handle
