@@ -75,8 +75,6 @@ esp_err_t uart_at_handler_create(int (*extra_callback)(sx127x *device, const cha
   ERROR_CHECK_ON_CREATE(uart_driver_install(result->uart_port_num, CONFIG_AT_UART_BUFFER_LENGTH * 2, CONFIG_AT_UART_BUFFER_LENGTH * 2, 20, &result->uart_queue, 0));
   ERROR_CHECK_ON_CREATE(uart_param_config(result->uart_port_num, &uart_config));
   ERROR_CHECK_ON_CREATE(uart_set_pin(result->uart_port_num, CONFIG_AT_UART_TX_PIN, CONFIG_AT_UART_RX_PIN, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
-  ERROR_CHECK_ON_CREATE(uart_enable_pattern_det_baud_intr(result->uart_port_num, '\n', 1, 9, 0, 0));
-  ERROR_CHECK_ON_CREATE(uart_pattern_queue_reset(result->uart_port_num, 20));
   *handler = result;
   return ESP_OK;
 }
@@ -86,84 +84,68 @@ void uart_at_handler_send(char *output, size_t output_length, void *ctx) {
   uart_write_bytes(handler->uart_port_num, output, output_length);
 }
 
+static void uart_at_handler_execute(uart_at_handler_t *handler) {
+  memset(handler->output, 0, handler->output_length + 1);
+  strncpy(handler->temp_buffer, handler->buffer, handler->buffer_length);
+  // workaround to properly configure "level" interrupt
+  if (strcmp(handler->temp_buffer, "AT+OPMOD=SX127X_MODE_RX_CONT,SX127X_MODULATION_FSK") == 0) {
+    handler->extra_callback(handler->device, handler->temp_buffer, handler->output, handler->output_length);
+  }
+  int code = sx127x_at_handler(handler->device, handler->temp_buffer, handler->output, handler->output_length);
+  if (code == SX127X_CONTINUE && handler->extra_callback != NULL) {
+    strncpy(handler->temp_buffer, handler->buffer, handler->buffer_length);
+    code = handler->extra_callback(handler->device, handler->temp_buffer, handler->output, handler->output_length);
+  }
+  if (code == SX127X_CONTINUE) {
+    snprintf(handler->output, handler->output_length, "%d,unsupported command\r\nERROR\r\n", SX127X_ERR_NOT_SUPPORTED);
+  }
+  size_t actual_output = strlen(handler->output);
+  if (actual_output > 0) {
+    uart_at_handler_send(handler->output, actual_output, handler);
+  }
+}
+
 void uart_at_handler_process(uart_at_handler_t *handler) {
   uart_event_t event;
   size_t current_index = 0;
-  int pattern_length = 0;
   while (1) {
-    if (xQueueReceive(handler->uart_queue, (void *) &event, (TickType_t) portMAX_DELAY)) {
-      switch (event.type) {
-        //Event of UART receiving data
-        /*We'd better handler data event fast, there would be much more data events than
-        other types of events. If we take too much time on data event, the queue might
-        be full.*/
-        case UART_DATA:
-          uart_read_bytes(handler->uart_port_num, handler->buffer + current_index, event.size, portMAX_DELAY);
-          current_index += event.size;
-          break;
-        case UART_PATTERN_DET:
-          pattern_length = uart_pattern_pop_pos(handler->uart_port_num);
-          if (pattern_length == -1) {
-            // There used to be a UART_PATTERN_DET event, but the pattern position queue is full so that it can not
-            // record the position. We should set a larger queue size.
-            // As an example, we directly flush the rx buffer here.
-            uart_flush_input(handler->uart_port_num);
-            current_index = 0;
+    if (!xQueueReceive(handler->uart_queue, (void *) &event, (TickType_t) portMAX_DELAY)) {
+      continue;
+    }
+    switch (event.type) {
+      case UART_DATA: {
+        char c;
+        // read everything available without blocking. event.size is ignored,
+        // because the data might have been already read while handling the previous event
+        while (uart_read_bytes(handler->uart_port_num, &c, 1, 0) == 1) {
+          // support for \r, \r\n or \n terminators
+          if (c == '\r' || c == '\n') {
+            if (current_index > 0) {
+              handler->buffer[current_index] = '\0';
+              uart_at_handler_execute(handler);
+              current_index = 0;
+            }
+          } else if (current_index < handler->buffer_length) {
+            handler->buffer[current_index++] = c;
           } else {
-            // 1 is for pattern  - '\n'
-            uart_read_bytes(handler->uart_port_num, handler->buffer + current_index, pattern_length + 1, 100 / portTICK_PERIOD_MS);
-            current_index += pattern_length + 1;
+            // the line is too long. drop it
+            current_index = 0;
           }
-          break;
-          //Event of HW FIFO overflow detected
-        case UART_FIFO_OVF:
-        case UART_BUFFER_FULL:
-          // If fifo overflow happened, you should consider adding flow control for your application.
-          // The ISR has already reset the rx FIFO,
-          // As an example, we directly flush the rx buffer here in order to read more data.
-          uart_flush_input(handler->uart_port_num);
-          xQueueReset(handler->uart_queue);
-          current_index = 0;
-          break;
-        default:
-          break;
-      }
-      if (current_index == 0) {
-        continue;
-      }
-      bool found = false;
-      // support for \r, \r\n or \n terminators
-      if (handler->buffer[current_index - 1] == '\n') {
-        handler->buffer[current_index - 1] = '\0';
-        current_index--;
-        found = true;
-      }
-      if (current_index > 0 && handler->buffer[current_index - 1] == '\r') {
-        handler->buffer[current_index - 1] = '\0';
-        current_index--;
-        found = true;
-      }
-      if (found && current_index > 0) {
-        memset(handler->output, 0, handler->output_length + 1);
-        strncpy(handler->temp_buffer, handler->buffer, handler->buffer_length);
-        // workaround to properly configure "level" interrupt
-        if (strcmp(handler->temp_buffer, "AT+OPMOD=SX127X_MODE_RX_CONT,SX127X_MODULATION_FSK") == 0) {
-          handler->extra_callback(handler->device, handler->temp_buffer, handler->output, handler->output_length);
         }
-        int code = sx127x_at_handler(handler->device, handler->temp_buffer, handler->output, handler->output_length);
-        if (code == SX127X_CONTINUE && handler->extra_callback != NULL) {
-          strncpy(handler->temp_buffer, handler->buffer, handler->buffer_length);
-          code = handler->extra_callback(handler->device, handler->temp_buffer, handler->output, handler->output_length);
-        }
-        if (code == SX127X_CONTINUE) {
-          snprintf(handler->output, handler->output_length, "%d,unsupported command\r\nERROR\r\n", SX127X_ERR_NOT_SUPPORTED);
-        }
-        size_t actual_output = strlen(handler->output);
-        if (actual_output > 0) {
-          uart_at_handler_send(handler->output, actual_output, handler);
-        }
+        break;
+      }
+        //Event of HW FIFO overflow detected
+      case UART_FIFO_OVF:
+      case UART_BUFFER_FULL:
+        // If fifo overflow happened, you should consider adding flow control for your application.
+        // The ISR has already reset the rx FIFO,
+        // As an example, we directly flush the rx buffer here in order to read more data.
+        uart_flush_input(handler->uart_port_num);
+        xQueueReset(handler->uart_queue);
         current_index = 0;
-      }
+        break;
+      default:
+        break;
     }
   }
 }
