@@ -25,10 +25,10 @@ public class AfcExperiment {
 	}
 
 	public static void main(String[] args) {
-
-		Sx127x rx = new Sx127x(System.getProperty("rx"), 10000, "rx");
+		String[] devices = LoraTest.findDevices();
+		Sx127x rx = new Sx127x(devices[0], 10000, "rx");
+		Sx127x tx = new Sx127x(devices[1], 10000, "tx");
 		rx.start();
-		Sx127x tx = new Sx127x(System.getProperty("tx"), 10000, "tx");
 		tx.start();
 
 		String freqStr = System.getProperty("freq");
