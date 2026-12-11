@@ -439,7 +439,7 @@ int sx127x_get_opmod(sx127x *device, sx127x_mode_t *mode, sx127x_modulation_t *m
  * @brief Set frequency for RX or TX.
  *
  * SX1276/77/78 in LoRa mode: errata 2.1 and 2.3 are applied by sx127x_set_opmod, so call it after changing frequency,
- * bandwidth or spreading factor. While receiving with bandwidth below 500kHz, RegFrf is shifted up by the bandwidth.
+ * bandwidth or spreading factor. While receiving with bandwidth below 500kHz, RegFrf is shifted up by half of the bandwidth.
  * sx127x_get_frequency returns the frequency set here, but a register dump shows the shifted value.
  *
  * @param frequency Frequency in hz.

@@ -283,9 +283,12 @@ int sx127x_lora_get_bandwidth(sx127x *device, sx127x_bw_t *bandwidth) {
 // Errata 2.1 and 2.3 improve the receiver of SX1276/77/78 in LoRa mode. sx127x_set_opmod applies them when entering
 // RX and reverts them otherwise. Both functions can be called from any state.
 //
-// Errata 2.3 shifts RegFrf up by the bandwidth if it is below 500kHz. Offsets are in RegFrf steps (61Hz), so they can
+// Errata 2.3 shifts RegFrf up if the bandwidth is below 500kHz. Offsets are in RegFrf steps (61Hz), so they can
 // be removed without rounding errors. Indexed by sx127x_bw_t
-static const uint16_t errata23_frf_offset[] = {128, 171, 256, 341, 512, 683, 0, 0, 0};
+//
+// The errata note shifts by the whole bandwidth, but the receiver gets nothing on the channel in that case. Half of the
+// bandwidth works. It was measured at 31.25kHz and 41.7kHz using test/test_app ErrataExperiment
+static const uint16_t errata23_frf_offset[] = {64, 85, 128, 171, 256, 341, 0, 0, 0};
 static const uint8_t errata23_if_freq[] = {0x48, 0x44, 0x44, 0x44, 0x44, 0x44, 0x40, 0x40, 0x40};
 
 static bool sx127x_is_receive_mode(sx127x_mode_t opmod) {

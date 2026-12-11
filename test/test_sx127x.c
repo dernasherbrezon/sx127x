@@ -1202,12 +1202,12 @@ static void test_lora_errata23_table(void) {
     uint8_t if1;
     uint32_t offset;  // in Frf steps
   } cases[] = {
-      {SX127X_BW_7800, 0x48, 128},
-      {SX127X_BW_10400, 0x44, 171},
-      {SX127X_BW_15600, 0x44, 256},
-      {SX127X_BW_20800, 0x44, 341},
-      {SX127X_BW_31250, 0x44, 512},
-      {SX127X_BW_41700, 0x44, 683},
+      {SX127X_BW_7800, 0x48, 64},
+      {SX127X_BW_10400, 0x44, 85},
+      {SX127X_BW_15600, 0x44, 128},
+      {SX127X_BW_20800, 0x44, 171},
+      {SX127X_BW_31250, 0x44, 256},
+      {SX127X_BW_41700, 0x44, 341},
       {SX127X_BW_62500, 0x40, 0},
       {SX127X_BW_125000, 0x40, 0},
       {SX127X_BW_250000, 0x40, 0},
@@ -1244,7 +1244,7 @@ static void test_lora_errata23_rx_tx(void) {
     TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(receive_modes[i], SX127X_MODULATION_LORA, device));
     TEST_ASSERT_EQUAL_INT(0x43, registers[ERRATA23_REG_DETECT_OPTIMIZE]);
     TEST_ASSERT_EQUAL_INT(0x48, registers[ERRATA23_REG_IF1]);
-    TEST_ASSERT_EQUAL_UINT64(raw_frf(433920000) + 128, chip_frf());
+    TEST_ASSERT_EQUAL_UINT64(raw_frf(433920000) + 64, chip_frf());
     assert_user_frequency(433920000);
 
     TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(transmit_modes[i % 2], SX127X_MODULATION_LORA, device));
@@ -1269,14 +1269,14 @@ static void test_lora_errata23_reconfigure_in_rx(void) {
   // changes take effect on the next set_opmod
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(869000000, device));
   errata_enter_rx();
-  TEST_ASSERT_EQUAL_UINT64(raw_frf(869000000) + 128, chip_frf());
+  TEST_ASSERT_EQUAL_UINT64(raw_frf(869000000) + 64, chip_frf());
   assert_user_frequency(869000000);
 
   // new bandwidth: new offset and IF
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_bandwidth(SX127X_BW_41700, device));
   errata_enter_rx();
   TEST_ASSERT_EQUAL_INT(0x44, registers[ERRATA23_REG_IF1]);
-  TEST_ASSERT_EQUAL_UINT64(raw_frf(869000000) + 683, chip_frf());
+  TEST_ASSERT_EQUAL_UINT64(raw_frf(869000000) + 341, chip_frf());
   assert_user_frequency(869000000);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_bandwidth(SX127X_BW_125000, device));
   errata_enter_rx();
@@ -1318,16 +1318,16 @@ static void test_lora_errata23_fhss(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_frequency_hopping(5, frequencies, 3, device));
   sx127x_rx_set_callback(rx_callback, device, device);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
-  TEST_ASSERT_EQUAL_UINT64(raw_frf(868000000) + 171, chip_frf());
+  TEST_ASSERT_EQUAL_UINT64(raw_frf(868000000) + 85, chip_frf());
   simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
   simulate_lora_interrupt(SX127X_IRQ_FLAG_FHSSCHANGECHANNEL);
-  TEST_ASSERT_EQUAL_UINT64(raw_frf(868500000) + 171, chip_frf());
+  TEST_ASSERT_EQUAL_UINT64(raw_frf(868500000) + 85, chip_frf());
   assert_user_frequency(868500000);
   registers[REGRXNBBYTES] = sizeof(payload);
   spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
   simulate_lora_interrupt(SX127X_IRQ_FLAG_RXDONE);
   TEST_ASSERT_EQUAL_INT(sizeof(payload), rx_callback_data_length);
-  TEST_ASSERT_EQUAL_UINT64(raw_frf(868000000) + 171, chip_frf());
+  TEST_ASSERT_EQUAL_UINT64(raw_frf(868000000) + 85, chip_frf());
 
   // tx hops without the offset
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_LORA, device));
@@ -1358,7 +1358,7 @@ static void test_lora_errata23_modem_switch(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_SINGLE, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(0x43, registers[ERRATA23_REG_DETECT_OPTIMIZE]);
   TEST_ASSERT_EQUAL_INT(0x48, registers[ERRATA23_REG_IF1]);
-  TEST_ASSERT_EQUAL_UINT64(raw_frf(869000000) + 128, chip_frf());
+  TEST_ASSERT_EQUAL_UINT64(raw_frf(869000000) + 64, chip_frf());
 }
 
 static void test_lora_errata23_deep_sleep(void) {
