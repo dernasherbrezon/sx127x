@@ -1373,18 +1373,42 @@ static void test_lora_errata23_deep_sleep(void) {
   assert_errata23_disabled(868000000);
 }
 
-static void test_lora_errata23_not_applicable(void) {
+// sx1272 errata 2.2: only bit 7 of RegDetectOptimize is cleared, the frequency and IF registers are untouched
+static void test_lora_errata22_sx1272(void) {
   registers[0x42] = SX1272_VERSION;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
   registers[ERRATA23_REG_DETECT_OPTIMIZE] = 0xc3;
   registers[ERRATA23_REG_IF1] = 0x20;
-  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_bandwidth(SX127X_BW_125000, device));
-  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(868000000, device));
-  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
+  const sx127x_bw_t bandwidths[] = {SX127X_BW_125000, SX127X_BW_250000, SX127X_BW_500000};
+  for (size_t i = 0; i < sizeof(bandwidths) / sizeof(bandwidths[0]); i++) {
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_bandwidth(bandwidths[i], device));
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(868000000, device));
+    // the chip sets the bit on reset
+    registers[ERRATA23_REG_DETECT_OPTIMIZE] = 0xc3;
+    TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
+    TEST_ASSERT_EQUAL_INT(0x43, registers[ERRATA23_REG_DETECT_OPTIMIZE]);
+    TEST_ASSERT_EQUAL_INT(0x20, registers[ERRATA23_REG_IF1]);
+    TEST_ASSERT_EQUAL_UINT64(raw_frf(868000000), chip_frf());
+  }
+
+  // spreading factor writes the whole register, so the errata has to be applied again
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_spreading_factor(SX127X_SF_9, device));
   TEST_ASSERT_EQUAL_INT(0xc3, registers[ERRATA23_REG_DETECT_OPTIMIZE]);
-  TEST_ASSERT_EQUAL_INT(0x20, registers[ERRATA23_REG_IF1]);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
+  TEST_ASSERT_EQUAL_INT(0x43, registers[ERRATA23_REG_DETECT_OPTIMIZE]);
+
+  // TX doesn't need it and the frequency is untouched
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_UINT64(raw_frf(868000000), chip_frf());
+  assert_user_frequency(868000000);
+
+  // FSK registers at the same address must not be touched
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
+  registers[ERRATA23_REG_DETECT_OPTIMIZE] = 0xff;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(869000000, device));
+  TEST_ASSERT_EQUAL_INT(0xff, registers[ERRATA23_REG_DETECT_OPTIMIZE]);
 }
 
 int main(void) {
@@ -1427,6 +1451,6 @@ int main(void) {
   RUN_TEST(test_lora_errata23_fhss);
   RUN_TEST(test_lora_errata23_modem_switch);
   RUN_TEST(test_lora_errata23_deep_sleep);
-  RUN_TEST(test_lora_errata23_not_applicable);
+  RUN_TEST(test_lora_errata22_sx1272);
   return UNITY_END();
 }

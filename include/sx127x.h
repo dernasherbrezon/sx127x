@@ -442,6 +442,8 @@ int sx127x_get_opmod(sx127x *device, sx127x_mode_t *mode, sx127x_modulation_t *m
  * bandwidth or spreading factor. While receiving with bandwidth below 500kHz, RegFrf is shifted up by half of the bandwidth.
  * sx127x_get_frequency returns the frequency set here, but a register dump shows the shifted value.
  *
+ * SX1272/73 in LoRa mode: errata 2.2 is applied by sx127x_set_opmod when entering RX. It doesn't shift the frequency.
+ *
  * @param frequency Frequency in hz.
  * @param device Pointer to variable to hold the device handle
  * @return

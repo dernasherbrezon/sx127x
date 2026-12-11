@@ -282,6 +282,9 @@ int sx127x_lora_get_bandwidth(sx127x *device, sx127x_bw_t *bandwidth) {
 
 // Errata 2.1 and 2.3 improve the receiver of SX1276/77/78 in LoRa mode. sx127x_set_opmod applies them when entering
 // RX and reverts them otherwise. Both functions can be called from any state.
+// SX1272/73 has errata 2.2 "Receiver Spurious Reception": bit 7 of RegDetectOptimize (0x31) must be 0. The chip sets it
+// on reset and writing the whole register (spreading factor) sets it again, so it is cleared together with the other errata
+// on entering RX. TX is not affected, so there is nothing to revert.
 //
 // Errata 2.3 shifts RegFrf up if the bandwidth is below 500kHz. Offsets are in RegFrf steps (61Hz), so they can
 // be removed without rounding errors. Indexed by sx127x_bw_t
@@ -323,6 +326,12 @@ static int sx127x_read_frf(sx127x *device) {
 
 // must be called only in LoRa mode
 static int sx127x_apply_errata(sx127x *device) {
+  if (device->chip_version == SX1272_VERSION) {
+    // errata 2.2 "Receiver Spurious Reception"
+    ERROR_CHECK(sx127x_append_register(REGDETECTOPTIMIZE, 0b00000000, 0b01111111, &device->spi_device));
+    device->errata = SX127X_ERRATA_APPLIED;
+    return SX127X_OK;
+  }
   if (device->chip_version != SX1276_VERSION) {
     return SX127X_OK;
   }
@@ -949,7 +958,7 @@ int sx127x_lora_set_spreading_factor(sx127x_sf_t spreading_factor, sx127x *devic
     detection_optimize = 0xc3;
     detection_threshold = 0x0a;
   }
-  // writing REGDETECTOPTIMIZE overrides errata 2.3
+  // writing REGDETECTOPTIMIZE overrides errata 2.3 (SX1276) and 2.2 (SX1272)
   device->errata = SX127X_ERRATA_UNKNOWN;
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGDETECTOPTIMIZE, &detection_optimize, 1, &device->spi_device));
   ERROR_CHECK(sx127x_shadow_spi_write_register(REGDETECTIONTHRESHOLD, &detection_threshold, 1, &device->spi_device));
