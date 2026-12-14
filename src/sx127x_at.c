@@ -757,6 +757,15 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     return SX127X_OK;
   }
 
+  if (strcmp(cmd_name, "CHIPVER") == 0) {
+    if (!is_query) {
+      return SX127X_ERR_INVALID_ARG;
+    }
+    // detected during sx127x_create: SX1276_VERSION or SX1272_VERSION
+    snprintf(output, output_len, "%d\r\n", device->chip_version);
+    return SX127X_OK;
+  }
+
   if (strcmp(cmd_name, "REG") == 0) {
     if (is_query) {
       if (param_count != 1) {

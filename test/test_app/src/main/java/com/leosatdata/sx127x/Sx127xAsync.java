@@ -348,6 +348,10 @@ public class Sx127xAsync {
 		return result;
 	}
 
+	public sx127x_chip_version sx127x_get_chip_version() {
+		return sx127x_chip_version.valueOfCode(Integer.parseInt(query("AT+CHIPVER?")));
+	}
+
 	public int sx127x_read_register(int reg) {
 		return Integer.parseInt(query("AT+REG?=" + reg));
 	}
