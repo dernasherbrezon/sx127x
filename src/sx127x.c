@@ -1417,6 +1417,9 @@ int sx127x_lora_tx_set_for_transmission(const uint8_t *data, uint8_t data_length
 
 int sx127x_lora_set_ppm_offset(int32_t frequency_error, sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_LORA);
+  if (device->chip_version == SX1272_VERSION) {
+    return SX127X_ERR_INVALID_STATE;
+  }
   uint64_t frequency;
   ERROR_CHECK(sx127x_get_frequency(device, &frequency));
   double ppm = 0.95 * (double) frequency_error / ((double) frequency / 1E6);
@@ -1431,6 +1434,9 @@ int sx127x_lora_set_ppm_offset(int32_t frequency_error, sx127x *device) {
 
 int sx127x_lora_get_ppm_offset(sx127x *device, int32_t *frequency_error) {
   CHECK_MODULATION(device, SX127X_MODULATION_LORA);
+  if (device->chip_version == SX1272_VERSION) {
+    return SX127X_ERR_INVALID_STATE;
+  }
   uint64_t frequency;
   ERROR_CHECK(sx127x_get_frequency(device, &frequency));
   uint8_t raw;
