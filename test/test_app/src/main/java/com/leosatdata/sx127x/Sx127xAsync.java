@@ -364,6 +364,10 @@ public class Sx127xAsync {
 		return sendRequestWithCode("AT+SYNCSTATE=");
 	}
 
+	public int gpio_set_level(int pin, int level) {
+		return sendRequestWithCode("AT+GPIO=" + pin + "," + level);
+	}
+
 	public int deepSleep() {
 		return sendRequestWithCode("AT+DEEPSLEEP=");
 	}

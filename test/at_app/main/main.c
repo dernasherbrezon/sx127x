@@ -12,7 +12,9 @@
 #include <freertos/task.h>
 #include "uart_at.h"
 #include "at_util.h"
+#include <stdlib.h>
 #include <string.h>
+#include <driver/gpio.h>
 #include <driver/rtc_io.h>
 #include <esp_log.h>
 #include <esp_sleep.h>
@@ -62,6 +64,54 @@ TickType_t TIMEOUT = pdMS_TO_TICKS(10000);
 
 static bool parse_bool(const char *str) {
   return (strcmp(str, "1") == 0 || strcmp(str, "TRUE") == 0);
+}
+
+static bool parse_int(const char *str, long *result) {
+  char *end = NULL;
+  *result = strtol(str, &end, 10);
+  return end != str && *end == '\0';
+}
+
+// pins required to talk to the chip and to the host
+static bool is_reserved_pin(long pin) {
+  switch (pin) {
+    case SCK:
+    case MISO:
+    case MOSI:
+    case SS:
+    case RST:
+    case DIO0:
+    case DIO1:
+    case DIO2:
+    case 1:  // UART0 TX
+    case 3:  // UART0 RX
+      return true;
+    default:
+      return pin >= 6 && pin <= 11;  // SPI flash
+  }
+}
+
+// e.g. to control external RX/TX antenna switches
+static int set_gpio(const char *pin_str, const char *level_str) {
+  long pin;
+  long level;
+  if (!parse_int(pin_str, &pin) || !parse_int(level_str, &level)) {
+    return SX127X_ERR_INVALID_ARG;
+  }
+  if (pin < 0 || pin >= GPIO_NUM_MAX || !GPIO_IS_VALID_OUTPUT_GPIO(pin) || is_reserved_pin(pin) || (level != 0 && level != 1)) {
+    return SX127X_ERR_INVALID_ARG;
+  }
+  // set level before enabling output to avoid glitches
+  ERROR_CHECK(gpio_set_level((gpio_num_t) pin, level));
+  gpio_config_t config = {
+    .pin_bit_mask = 1ULL << pin,
+    .mode = GPIO_MODE_OUTPUT,
+    .pull_up_en = GPIO_PULLUP_DISABLE,
+    .pull_down_en = GPIO_PULLDOWN_DISABLE,
+    .intr_type = GPIO_INTR_DISABLE,
+  };
+  ERROR_CHECK(gpio_config(&config));
+  return SX127X_OK;
 }
 
 static void uart_rx_task(void *arg) {
@@ -249,6 +299,15 @@ static int extra_at_handler_impl(sx127x *device, const char *input, char *output
     }
     at_util_vector_clear(frames);
     async_rx = false;
+    snprintf(output, output_len, "OK\r\n");
+    return SX127X_OK;
+  }
+
+  if (strcmp(cmd_name, "GPIO") == 0) {
+    if (is_query || param_count != 2) {
+      return SX127X_ERR_INVALID_ARG;
+    }
+    ERROR_CHECK(set_gpio(params[0], params[1]));
     snprintf(output, output_len, "OK\r\n");
     return SX127X_OK;
   }
