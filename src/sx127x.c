@@ -342,7 +342,7 @@ static int sx127x_apply_errata(sx127x *device) {
   // errata 2.1 "Sensitivity Optimization with a 500 kHz Bandwidth"
   uint64_t frequency = sx127x_frf_to_frequency(device->frf);
   uint8_t optimize1 = 0x03;
-  uint8_t optimize2 = 0;  // selected automatically by the chip
+  uint8_t optimize2 = 0; // selected automatically by the chip
   if (bandwidth == SX127X_BW_500000) {
     if (frequency >= 862000000ULL && frequency <= 1020000000ULL) {
       optimize1 = 0x02;
@@ -1197,7 +1197,7 @@ void sx127x_reset(sx127x *device) {
   device->current_frequency = 0;
   device->lora_tx_base_addr = LORA_TX_BASE_ADDR_UNKNOWN;
   device->errata = SX127X_ERRATA_UNKNOWN;
-  device->frf = 0x6C8000;  // 434MHz, the chip default
+  device->frf = 0x6C8000; // 434MHz, the chip default
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   for (size_t i = 0; i < MAX_NUMBER_OF_REGISTERS; i++) {
     if (device->spi_device.shadow_registers_sync[i] == SHADOW_CACHED) {
@@ -1237,7 +1237,10 @@ void sx127x_tx_set_callback(void (*tx_callback)(void *), void *ctx, sx127x *devi
 }
 
 int sx127x_tx_set_pa_config(sx127x_pa_pin_t pin, int power, sx127x *device) {
-  if (pin == SX127X_PA_PIN_RFO && (power < -4 || power > 15)) {
+  bool sx1272 = device->chip_version == SX1272_VERSION;
+  int rfo_min = sx1272 ? -1 : -4;
+  int rfo_max = sx1272 ? 14 : 15;
+  if (pin == SX127X_PA_PIN_RFO && (power < rfo_min || power > rfo_max)) {
     return SX127X_ERR_INVALID_ARG;
   }
   if (pin == SX127X_PA_PIN_BOOST && (power < 2 || power > 20 || power == 18 || power == 19)) {
@@ -1266,7 +1269,9 @@ int sx127x_tx_set_pa_config(sx127x_pa_pin_t pin, int power, sx127x *device) {
   ERROR_CHECK(sx127x_tx_set_ocp(true, max_current, device));
   uint8_t value;
   if (pin == SX127X_PA_PIN_RFO) {
-    if (power < 0) {
+    if (sx1272) {
+      value = (uint8_t) (power + 1);
+    } else if (power < 0) {
       value = SX127X_LOW_POWER | (power + 4);
     } else {
       value = SX127X_MAX_POWER | power;
@@ -1297,7 +1302,11 @@ int sx127x_tx_get_pa_config(sx127x *device, sx127x_pa_pin_t *pin, int *power) {
       *power = 17 - (15 - output_power);
     }
   } else {
-    *power = (int) (10.8 + 0.6 * max_power - (15 - output_power));
+    if (device->chip_version == SX1272_VERSION) {
+      *power = (int) output_power - 1;
+    } else {
+      *power = (int) (10.8 + 0.6 * max_power - (15 - output_power));
+    }
   }
   return SX127X_OK;
 }
