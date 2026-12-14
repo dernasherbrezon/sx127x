@@ -49,6 +49,7 @@
 #define RF_MID_BAND_THRESHOLD 525000000
 #define RSSI_OFFSET_HF_PORT 157
 #define RSSI_OFFSET_LF_PORT 164
+#define RSSI_OFFSET_SX1272 139
 
 #define SX127X_MAX_POWER 0b01110000
 #define SX127X_LOW_POWER 0b00000000
@@ -1104,7 +1105,9 @@ int sx127x_rx_get_packet_rssi(sx127x *device, int16_t *rssi) {
     ERROR_CHECK(sx127x_read_register(REGPKTRSSIVALUE, &device->spi_device, &value));
     uint64_t frequency;
     ERROR_CHECK(sx127x_get_frequency(device, &frequency));
-    if (frequency < RF_MID_BAND_THRESHOLD) {
+    if (device->chip_version == SX1272_VERSION) {
+      *rssi = value - RSSI_OFFSET_SX1272;
+    } else if (frequency < RF_MID_BAND_THRESHOLD) {
       *rssi = value - RSSI_OFFSET_LF_PORT;
     } else {
       *rssi = value - RSSI_OFFSET_HF_PORT;
