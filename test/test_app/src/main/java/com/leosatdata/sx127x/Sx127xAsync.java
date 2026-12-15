@@ -376,6 +376,11 @@ public class Sx127xAsync {
 		return sendRequestWithCode("AT+DEEPSLEEP=");
 	}
 
+	// wake up after timeoutMillis even if nothing was received
+	public int deepSleep(long timeoutMillis) {
+		return sendRequestWithCode("AT+DEEPSLEEP=" + timeoutMillis);
+	}
+
 	public int sx127x_fsk_ook_set_bitrate(float bitrate) {
 		return sendRequestWithCode("AT+BITRATE=" + bitrate);
 	}

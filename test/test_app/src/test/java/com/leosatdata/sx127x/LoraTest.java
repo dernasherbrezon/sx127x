@@ -18,6 +18,7 @@ public class LoraTest {
 
 	private static Sx127x rx;
 	private static Sx127x tx;
+	private static final long DEEP_SLEEP_TIMEOUT_MILLIS = 5000;
 	private static long frequency = 868200000L;
 	private static long frequencyExpected = 868199951L;
 
@@ -266,7 +267,7 @@ public class LoraTest {
 	public void testDeepSleep() {
 		rx.sx127x_lora_set_implicit_header(null);
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_LORA));
-		rx.deepSleep();
+		rx.deepSleep(DEEP_SLEEP_TIMEOUT_MILLIS);
 
 		sx127x_tx_header_t txHeader = new sx127x_tx_header_t(true, sx127x_cr_t.SX127X_CR_4_5);
 		tx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));

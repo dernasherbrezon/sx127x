@@ -371,8 +371,16 @@ static int extra_at_handler_impl(sx127x *device, const char *input, char *output
   }
 
   if (strcmp(cmd_name, "DEEPSLEEP") == 0) {
-    if (is_query) {
+    if (is_query || param_count > 1) {
       return SX127X_ERR_INVALID_ARG;
+    }
+    // optional. wake up by timer if nothing was received
+    if (param_count == 1) {
+      long timeout_millis;
+      if (!parse_int(params[0], &timeout_millis) || timeout_millis <= 0) {
+        return SX127X_ERR_INVALID_ARG;
+      }
+      ERROR_CHECK(esp_sleep_enable_timer_wakeup((uint64_t) timeout_millis * 1000));
     }
     ERROR_CHECK(rtc_gpio_set_direction((gpio_num_t) DIO0, RTC_GPIO_MODE_INPUT_ONLY));
     ERROR_CHECK(rtc_gpio_pulldown_en((gpio_num_t) DIO0));
