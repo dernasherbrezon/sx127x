@@ -816,7 +816,7 @@ int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x
       if ((device->opmod != SX127X_MODE_SLEEP && device->opmod != SX127X_MODE_STANDBY) || (device->active_modem != modulation)) {
         // sequencer can start only from the sleep or standby
         uint8_t value = (SX127X_MODE_STANDBY | modulation);
-        ERROR_CHECK(sx127x_shadow_spi_write_register(REGOPMODE, &value, 1, &device->spi_device));
+        ERROR_CHECK(sx127x_append_register(REGOPMODE, value, 0b00011000, &device->spi_device));
       }
       // use sequencer to send single packet and stop carrier
       uint8_t value = 0b10010000;
@@ -829,7 +829,7 @@ int sx127x_set_opmod(sx127x_mode_t opmod, sx127x_modulation_t modulation, sx127x
     return SX127X_ERR_INVALID_ARG;
   }
   uint8_t value = (opmod | modulation);
-  int result = sx127x_shadow_spi_write_register(REGOPMODE, &value, 1, &device->spi_device);
+  int result = sx127x_append_register(REGOPMODE, value, 0b00011000, &device->spi_device);
   if (result == SX127X_OK) {
     device->active_modem = modulation;
     device->opmod = opmod;
@@ -1960,33 +1960,52 @@ int sx127x_fsk_ook_get_address_filtering(sx127x *device, sx127x_address_filterin
   return SX127X_OK;
 }
 
-int sx127x_fsk_set_data_shaping(sx127x_fsk_data_shaping_t data_shaping, sx127x_pa_ramp_t pa_ramp, sx127x *device) {
-  CHECK_MODULATION(device, SX127X_MODULATION_FSK);
+static int sx127x_set_data_shaping(uint8_t data_shaping, sx127x_pa_ramp_t pa_ramp, sx127x *device) {
+  if (device->chip_version == SX1272_VERSION) {
+    ERROR_CHECK(sx127x_append_register(REGOPMODE, (data_shaping >> 2) & 0b00011000, (uint8_t) ~0b00011000, &device->spi_device));
+    return sx127x_append_register(REGPARAMP, pa_ramp, 0b11110000, &device->spi_device);
+  }
   uint8_t value = (data_shaping | pa_ramp);
   return sx127x_shadow_spi_write_register(REGPARAMP, &value, 1, &device->spi_device);
 }
 
-int sx127x_fsk_get_data_shaping(sx127x *device, sx127x_fsk_data_shaping_t *data_shaping, sx127x_pa_ramp_t *pa_ramp) {
+int sx127x_fsk_set_data_shaping(sx127x_fsk_data_shaping_t data_shaping, sx127x_pa_ramp_t pa_ramp, sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_FSK);
-  uint8_t raw;
-  ERROR_CHECK(sx127x_read_register(REGPARAMP, &device->spi_device, &raw));
-  *data_shaping = raw & 0b01100000;
-  *pa_ramp = raw & 0b1111;
-  return SX127X_OK;
+  return sx127x_set_data_shaping(data_shaping, pa_ramp, device);
 }
 
 int sx127x_ook_set_data_shaping(sx127x_ook_data_shaping_t data_shaping, sx127x_pa_ramp_t pa_ramp, sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_OOK);
-  uint8_t value = (data_shaping | pa_ramp);
-  return sx127x_shadow_spi_write_register(REGPARAMP, &value, 1, &device->spi_device);
+  return sx127x_set_data_shaping(data_shaping, pa_ramp, device);
+}
+
+static int sx127x_get_data_shaping(sx127x *device, uint8_t *data_shaping, sx127x_pa_ramp_t *pa_ramp) {
+  uint8_t raw;
+  if (device->chip_version == SX1272_VERSION) {
+    ERROR_CHECK(sx127x_read_register(REGOPMODE, &device->spi_device, &raw));
+    *data_shaping = (raw & 0b00011000) << 2;
+    ERROR_CHECK(sx127x_read_register(REGPARAMP, &device->spi_device, &raw));
+  } else {
+    ERROR_CHECK(sx127x_read_register(REGPARAMP, &device->spi_device, &raw));
+    *data_shaping = raw & 0b01100000;
+  }
+  *pa_ramp = raw & 0b1111;
+  return SX127X_OK;
+}
+
+int sx127x_fsk_get_data_shaping(sx127x *device, sx127x_fsk_data_shaping_t *data_shaping, sx127x_pa_ramp_t *pa_ramp) {
+  CHECK_MODULATION(device, SX127X_MODULATION_FSK);
+  uint8_t shaping;
+  ERROR_CHECK(sx127x_get_data_shaping(device, &shaping, pa_ramp));
+  *data_shaping = shaping;
+  return SX127X_OK;
 }
 
 int sx127x_ook_get_data_shaping(sx127x *device, sx127x_ook_data_shaping_t *data_shaping, sx127x_pa_ramp_t *pa_ramp) {
   CHECK_MODULATION(device, SX127X_MODULATION_OOK);
-  uint8_t raw;
-  ERROR_CHECK(sx127x_read_register(REGPARAMP, &device->spi_device, &raw));
-  *data_shaping = raw & 0b01100000;
-  *pa_ramp = raw & 0b1111;
+  uint8_t shaping;
+  ERROR_CHECK(sx127x_get_data_shaping(device, &shaping, pa_ramp));
+  *data_shaping = shaping;
   return SX127X_OK;
 }
 
