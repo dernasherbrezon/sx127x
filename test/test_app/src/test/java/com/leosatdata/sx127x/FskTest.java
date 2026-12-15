@@ -13,7 +13,9 @@ public class FskTest {
 
 	private static Sx127x rx;
 	private static Sx127x tx;
-	private static long frequency;
+	private static final long DEEP_SLEEP_TIMEOUT_MILLIS = 5000;
+	private static long frequency = 868200000L;
+	private static long frequencyExpected = 868199951L;
 
 	@BeforeClass
 	public static void init() {
@@ -22,12 +24,6 @@ public class FskTest {
 		rx.start();
 		tx = new Sx127x(devices[1], 10000, "tx");
 		tx.start();
-
-		String freqStr = System.getProperty("freq");
-		if (freqStr == null) {
-			freqStr = "434200000";
-		}
-		frequency = Long.valueOf(freqStr);
 	}
 
 	@Test
@@ -153,7 +149,7 @@ public class FskTest {
 
 		rx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_FSK));
-		rx.deepSleep();
+		rx.deepSleep(DEEP_SLEEP_TIMEOUT_MILLIS);
 
 		tx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
@@ -171,7 +167,7 @@ public class FskTest {
 
 		rx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_FIXED, message.length() / 2));
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_FSK));
-		rx.deepSleep();
+		rx.deepSleep(DEEP_SLEEP_TIMEOUT_MILLIS);
 
 		tx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_FIXED, message.length() / 2));
 		tx.sx127x_tx_set_pa_config(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4));
@@ -190,7 +186,7 @@ public class FskTest {
 		rx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
 		rx.sx127x_fsk_ook_set_crc(sx127x_crc_type_t.SX127X_CRC_NONE);
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_RX_CONT, sx127x_modulation_t.SX127X_MODULATION_FSK));
-		rx.deepSleep();
+		rx.deepSleep(DEEP_SLEEP_TIMEOUT_MILLIS);
 
 		tx.sx127x_fsk_ook_set_packet_format(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 255));
 		tx.sx127x_fsk_ook_set_crc(sx127x_crc_type_t.SX127X_CRC_NONE);
@@ -226,28 +222,72 @@ public class FskTest {
 
 	@Test
 	public void testReset() {
-		rx.sx127x_set_frequency(frequency);
-		assertEquals(434199951L, rx.sx127x_get_frequency());
-		rx.reset();
-		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_FSK));
-		assertEquals(434000000, rx.sx127x_get_frequency());
-		assertEquals(0, rx.sx127x_rx_get_lna_gain());
-		assertEquals(4799, (int) rx.sx127x_fsk_ook_get_bitrate());
-		assertEquals(5004, (int) rx.sx127x_fsk_get_fdev());
-		assertEquals("55555555", rx.sx127x_fsk_ook_get_syncword());
-		assertEquals(sx127x_packet_encoding_t.SX127X_NRZ, rx.sx127x_fsk_ook_get_packet_encoding());
-		assertEquals(sx127x_crc_type_t.SX127X_CRC_CCITT, rx.sx127x_fsk_ook_get_crc());
-		assertEquals(new AddressConfig(sx127x_address_filtering_t.SX127X_FILTER_NONE, 0, 0), rx.sx127x_fsk_ook_get_address_filtering());
-		assertEquals(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 64), rx.sx127x_fsk_ook_get_packet_format());
-		assertEquals(new FskDataShaping(sx127x_fsk_data_shaping_t.SX127X_FSK_SHAPING_NONE, sx127x_pa_ramp_t.SX127X_PA_RAMP_10), rx.sx127x_fsk_get_data_shaping());
-		assertEquals(sx127x_preamble_type_t.SX127X_PREAMBLE_AA, rx.sx127x_fsk_ook_get_preamble_type());
-		assertFalse(rx.sx127x_fsk_ook_rx_get_afc_auto());
-		assertEquals(50000, (int) rx.sx127x_fsk_ook_rx_get_afc_bandwidth());
-		assertEquals(10416, (int) rx.sx127x_fsk_ook_rx_get_bandwidth());
-		assertEquals(new RssiConfig(sx127x_rssi_smoothing_t.SX127X_8, 0), rx.sx127x_fsk_ook_rx_get_rssi_config());
-		assertEquals(new CollisionConfig(false, 10), rx.sx127x_fsk_ook_rx_get_collision_restart());
-		assertEquals(sx127x_rx_trigger_t.SX127X_RX_TRIGGER_NONE, rx.sx127x_fsk_ook_rx_get_trigger());
-		assertEquals(new PreambleConfig(false, 3, 0), rx.sx127x_fsk_ook_rx_get_preamble_detector());
+		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
+		// do not assert same chip type twice
+		sx127x_chip_version rxVersion = rx.sx127x_get_chip_version();
+		sx127x_chip_version txVersion = tx.sx127x_get_chip_version();
+		if (rxVersion != txVersion) {
+			if (rxVersion == sx127x_chip_version.SX1276_VERSION) {
+				assertSx1276(rx);
+				assertSx1272(tx);
+			} else {
+				assertSx1276(tx);
+				assertSx1272(rx);
+			}
+		} else {
+			if (rxVersion == sx127x_chip_version.SX1276_VERSION) {
+				assertSx1276(rx);
+			} else {
+				assertSx1272(rx);
+			}
+		}
+
+	}
+
+	private static void assertSx1272(Sx127x chip) {
+		chip.reset();
+		chip.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_FSK));
+		assertEquals(915000000, chip.sx127x_get_frequency());
+		assertEquals(0, chip.sx127x_rx_get_lna_gain());
+		assertEquals(4799, (int) chip.sx127x_fsk_ook_get_bitrate());
+		assertEquals(5004, (int) chip.sx127x_fsk_get_fdev());
+		assertEquals("55555555", chip.sx127x_fsk_ook_get_syncword());
+		assertEquals(sx127x_packet_encoding_t.SX127X_NRZ, chip.sx127x_fsk_ook_get_packet_encoding());
+		assertEquals(sx127x_crc_type_t.SX127X_CRC_CCITT, chip.sx127x_fsk_ook_get_crc());
+		assertEquals(new AddressConfig(sx127x_address_filtering_t.SX127X_FILTER_NONE, 0, 0), chip.sx127x_fsk_ook_get_address_filtering());
+		assertEquals(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 64), chip.sx127x_fsk_ook_get_packet_format());
+		assertEquals(new FskDataShaping(sx127x_fsk_data_shaping_t.SX127X_FSK_SHAPING_NONE, sx127x_pa_ramp_t.SX127X_PA_RAMP_10), chip.sx127x_fsk_get_data_shaping());
+		assertEquals(sx127x_preamble_type_t.SX127X_PREAMBLE_AA, chip.sx127x_fsk_ook_get_preamble_type());
+		assertFalse(chip.sx127x_fsk_ook_rx_get_afc_auto());
+		assertEquals(50000, (int) chip.sx127x_fsk_ook_rx_get_afc_bandwidth());
+		assertEquals(10416, (int) chip.sx127x_fsk_ook_rx_get_bandwidth());
+		assertEquals(new RssiConfig(sx127x_rssi_smoothing_t.SX127X_8, 0), chip.sx127x_fsk_ook_rx_get_rssi_config());
+		assertEquals(new CollisionConfig(false, 10), chip.sx127x_fsk_ook_rx_get_collision_restart());
+		assertEquals(sx127x_rx_trigger_t.SX127X_RX_TRIGGER_NONE, chip.sx127x_fsk_ook_rx_get_trigger());
+		assertEquals(new PreambleConfig(false, 3, 0), chip.sx127x_fsk_ook_rx_get_preamble_detector());
+	}
+
+	private static void assertSx1276(Sx127x chip) {
+		chip.reset();
+		chip.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_FSK));
+		assertEquals(434000000, chip.sx127x_get_frequency());
+		assertEquals(0, chip.sx127x_rx_get_lna_gain());
+		assertEquals(4799, (int) chip.sx127x_fsk_ook_get_bitrate());
+		assertEquals(5004, (int) chip.sx127x_fsk_get_fdev());
+		assertEquals("55555555", chip.sx127x_fsk_ook_get_syncword());
+		assertEquals(sx127x_packet_encoding_t.SX127X_NRZ, chip.sx127x_fsk_ook_get_packet_encoding());
+		assertEquals(sx127x_crc_type_t.SX127X_CRC_CCITT, chip.sx127x_fsk_ook_get_crc());
+		assertEquals(new AddressConfig(sx127x_address_filtering_t.SX127X_FILTER_NONE, 0, 0), chip.sx127x_fsk_ook_get_address_filtering());
+		assertEquals(new PacketFormat(sx127x_packet_format_t.SX127X_VARIABLE, 64), chip.sx127x_fsk_ook_get_packet_format());
+		assertEquals(new FskDataShaping(sx127x_fsk_data_shaping_t.SX127X_FSK_SHAPING_NONE, sx127x_pa_ramp_t.SX127X_PA_RAMP_10), chip.sx127x_fsk_get_data_shaping());
+		assertEquals(sx127x_preamble_type_t.SX127X_PREAMBLE_AA, chip.sx127x_fsk_ook_get_preamble_type());
+		assertFalse(chip.sx127x_fsk_ook_rx_get_afc_auto());
+		assertEquals(50000, (int) chip.sx127x_fsk_ook_rx_get_afc_bandwidth());
+		assertEquals(10416, (int) chip.sx127x_fsk_ook_rx_get_bandwidth());
+		assertEquals(new RssiConfig(sx127x_rssi_smoothing_t.SX127X_8, 0), chip.sx127x_fsk_ook_rx_get_rssi_config());
+		assertEquals(new CollisionConfig(false, 10), chip.sx127x_fsk_ook_rx_get_collision_restart());
+		assertEquals(sx127x_rx_trigger_t.SX127X_RX_TRIGGER_NONE, chip.sx127x_fsk_ook_rx_get_trigger());
+		assertEquals(new PreambleConfig(false, 3, 0), chip.sx127x_fsk_ook_rx_get_preamble_detector());
 	}
 
 	@Test
@@ -257,7 +297,7 @@ public class FskTest {
 		assertEquals(req, rx.sx127x_get_opmod());
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_FSK));
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(434199951L, rx.sx127x_get_frequency());
+		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
 		int gain = 4;
 		rx.sx127x_rx_set_lna_gain(gain);
 		assertEquals(gain, rx.sx127x_rx_get_lna_gain());
