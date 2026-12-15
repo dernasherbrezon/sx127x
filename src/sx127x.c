@@ -1197,7 +1197,11 @@ void sx127x_reset(sx127x *device) {
   device->current_frequency = 0;
   device->lora_tx_base_addr = LORA_TX_BASE_ADDR_UNKNOWN;
   device->errata = SX127X_ERRATA_UNKNOWN;
-  device->frf = 0x6C8000; // 434MHz, the chip default
+  if (device->chip_version == SX1276_VERSION) {
+    device->frf = 0x6C8000; // 434MHz, the chip default
+  } else if (device->chip_version == SX1272_VERSION) {
+    device->frf = 0xE4C000; // 915Mhz
+  }
 #ifndef CONFIG_SX127X_DISABLE_SPI_CACHE
   for (size_t i = 0; i < MAX_NUMBER_OF_REGISTERS; i++) {
     if (device->spi_device.shadow_registers_sync[i] == SHADOW_CACHED) {
