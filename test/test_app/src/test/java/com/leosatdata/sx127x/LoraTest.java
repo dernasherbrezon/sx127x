@@ -18,7 +18,8 @@ public class LoraTest {
 
 	private static Sx127x rx;
 	private static Sx127x tx;
-	private static long frequency;
+	private static long frequency = 868200000L;
+	private static long frequencyExpected = 868199951L;
 
 	@BeforeClass
 	public static void init() {
@@ -27,22 +28,17 @@ public class LoraTest {
 		rx.start();
 		tx = new Sx127x(devices[1], 10000, "tx");
 		tx.start();
-
-		String freqStr = System.getProperty("freq");
-		if (freqStr == null) {
-			freqStr = "434200000";
-		}
-		frequency = Long.valueOf(freqStr);
 	}
 
 	@Test
 	public void testRegisters() {
+		boolean sx1276 = rx.sx127x_get_chip_version() == sx127x_chip_version.SX1276_VERSION;
 		OpMode req = new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA);
 		rx.sx127x_set_opmod(req);
 		assertEquals(req, rx.sx127x_get_opmod());
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(434199951L, rx.sx127x_get_frequency());
+		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
 		long bw = 125000;
 		rx.sx127x_lora_set_bandwidth(bw);
 		assertEquals(bw, rx.sx127x_lora_get_bandwidth());
@@ -68,10 +64,12 @@ public class LoraTest {
 		PaConfig pa = new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 4);
 		rx.sx127x_tx_set_pa_config(pa);
 		assertEquals(pa, rx.sx127x_tx_get_pa_config());
-		pa = new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, -4);
+		int rfoMin = sx1276 ? -4 : -1;
+		int rfoMax = sx1276 ? 15 : 14;
+		pa = new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, rfoMin);
 		rx.sx127x_tx_set_pa_config(pa);
 		assertEquals(pa, rx.sx127x_tx_get_pa_config());
-		pa = new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, 15);
+		pa = new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, rfoMax);
 		rx.sx127x_tx_set_pa_config(pa);
 		assertEquals(pa, rx.sx127x_tx_get_pa_config());
 		pa = new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_BOOST, 2);
@@ -97,8 +95,10 @@ public class LoraTest {
 		rx.sx127x_lora_tx_set_explicit_header(txHeader);
 		assertEquals(txHeader, rx.sx127x_lora_tx_get_explicit_header());
 
-		rx.sx127x_lora_set_ppm_offset(4000);
-		assertEquals(3656, rx.sx127x_lora_get_ppm_offset());
+		if (sx1276) {
+			rx.sx127x_lora_set_ppm_offset(4000);
+			assertEquals(3655, rx.sx127x_lora_get_ppm_offset());
+		}
 
 		gain = 0;
 		rx.sx127x_rx_set_lna_gain(gain);
@@ -116,18 +116,53 @@ public class LoraTest {
 
 	@Test
 	public void testReset() {
-		assertEquals(434199951L, rx.sx127x_get_frequency());
-		rx.reset();
-		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
+		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
+		// do not assert same chip type twice
+		sx127x_chip_version rxVersion = rx.sx127x_get_chip_version();
+		sx127x_chip_version txVersion = tx.sx127x_get_chip_version();
+		if (rxVersion != txVersion) {
+			if (rxVersion == sx127x_chip_version.SX1276_VERSION) {
+				assertSx1276(rx);
+				assertSx1272(tx);
+			} else {
+				assertSx1276(tx);
+				assertSx1272(rx);
+			}
+		} else {
+			if (rxVersion == sx127x_chip_version.SX1276_VERSION) {
+				assertSx1276(rx);
+			} else {
+				assertSx1272(rx);
+			}
+		}
+	}
+
+	private static void assertSx1272(Sx127x chip) {
+		chip.reset();
+		chip.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		// make sure reset actually works
-		assertEquals(434000000, rx.sx127x_get_frequency());
-		assertEquals(125000, rx.sx127x_lora_get_bandwidth());
-		assertEquals(7, rx.sx127x_lora_get_spreading_factor());
-		assertEquals(0, rx.sx127x_rx_get_lna_gain());
-		assertEquals(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, 13), rx.sx127x_tx_get_pa_config());
-		assertEquals(18, rx.sx127x_lora_get_syncword());
-		assertEquals(8, rx.sx127x_get_preamble_length());
-		assertNull(rx.sx127x_lora_get_implicit_header());
+		assertEquals(915000000, chip.sx127x_get_frequency());
+		assertEquals(125000, chip.sx127x_lora_get_bandwidth());
+		assertEquals(7, chip.sx127x_lora_get_spreading_factor());
+		assertEquals(0, chip.sx127x_rx_get_lna_gain());
+		assertEquals(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, 14), chip.sx127x_tx_get_pa_config());
+		assertEquals(18, chip.sx127x_lora_get_syncword());
+		assertEquals(8, chip.sx127x_get_preamble_length());
+		assertNull(chip.sx127x_lora_get_implicit_header());
+	}
+
+	private static void assertSx1276(Sx127x chip) {
+		chip.reset();
+		chip.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_LORA));
+		// make sure reset actually works
+		assertEquals(434000000, chip.sx127x_get_frequency());
+		assertEquals(125000, chip.sx127x_lora_get_bandwidth());
+		assertEquals(7, chip.sx127x_lora_get_spreading_factor());
+		assertEquals(0, chip.sx127x_rx_get_lna_gain());
+		assertEquals(new PaConfig(sx127x_pa_pin_t.SX127X_PA_PIN_RFO, 13), chip.sx127x_tx_get_pa_config());
+		assertEquals(18, chip.sx127x_lora_get_syncword());
+		assertEquals(8, chip.sx127x_get_preamble_length());
+		assertNull(chip.sx127x_lora_get_implicit_header());
 	}
 
 	@Test
