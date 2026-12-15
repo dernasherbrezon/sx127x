@@ -243,17 +243,20 @@ void test_registers_lora(sx127x *device) {
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_BOOST, 4, device), "unable to sx127x_tx_set_pa_config");
   sx127x_pa_pin_t pin;
   int power;
+  // SX1272/73 RFO range is -1..14, SX1276/77/78/79 is -4..15
+  int rfo_min = device->chip_version == SX1272_VERSION ? -1 : -4;
+  int rfo_max = device->chip_version == SX1272_VERSION ? 14 : 15;
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_get_pa_config(device, &pin, &power), "unable to sx127x_tx_get_pa_config");
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_PA_PIN_BOOST, pin, "invalid pin");
   TEST_ASSERT_EQUAL_MESSAGE(4, power, "invalid power");
-  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, -4, device), "unable to sx127x_tx_set_pa_config");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, rfo_min, device), "unable to sx127x_tx_set_pa_config");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_get_pa_config(device, &pin, &power), "unable to sx127x_tx_get_pa_config");
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_PA_PIN_RFO, pin, "invalid pin");
-  TEST_ASSERT_EQUAL_MESSAGE(-4, power, "invalid power");
-  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, 15, device), "unable to sx127x_tx_set_pa_config");
+  TEST_ASSERT_EQUAL_MESSAGE(rfo_min, power, "invalid power");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, rfo_max, device), "unable to sx127x_tx_set_pa_config");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_get_pa_config(device, &pin, &power), "unable to sx127x_tx_get_pa_config");
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_PA_PIN_RFO, pin, "invalid pin");
-  TEST_ASSERT_EQUAL_MESSAGE(15, power, "invalid power");
+  TEST_ASSERT_EQUAL_MESSAGE(rfo_max, power, "invalid power");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_BOOST, 2, device), "unable to sx127x_tx_set_pa_config");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_tx_get_pa_config(device, &pin, &power), "unable to sx127x_tx_get_pa_config");
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_PA_PIN_BOOST, pin, "invalid pin");
@@ -311,6 +314,11 @@ void test_registers_lora(sx127x *device) {
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_CR_4_5, expected_header.coding_rate, "invalid coding_rate");
 
   int32_t frequency_error;
+  if (device->chip_version == SX1272_VERSION) {
+    // there is no RegPpmCorrection in SX1272/73
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_ERR_INVALID_STATE, sx127x_lora_set_ppm_offset(4000, device), "ppm offset is not supported");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_ERR_INVALID_STATE, sx127x_lora_get_ppm_offset(device, &frequency_error), "ppm offset is not supported");
+  } else {
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_set_ppm_offset(4000, device), "unable to sx127x_lora_set_ppm_offset");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_get_ppm_offset(device, &frequency_error), "unable to sx127x_lora_get_ppm_offset");
   TEST_ASSERT_EQUAL_INT_MESSAGE(3655, frequency_error, "invalid frequency_error");
@@ -326,6 +334,7 @@ void test_registers_lora(sx127x *device) {
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_ERR_INVALID_ARG, sx127x_lora_set_ppm_offset(-200000, device), "negative overflow accepted");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_read_register(0x27, &device->spi_device, &ppm_raw), "unable to sx127x_read_register");
   TEST_ASSERT_EQUAL_HEX8_MESSAGE(0xFC, ppm_raw, "rejected value modified register");
+  }
 
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_rx_set_lna_gain(SX127X_LNA_GAIN_AUTO, device), "unable to sx127x_rx_set_lna_gain");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_rx_get_lna_gain(device, &lna_gain), "unable to sx127x_rx_get_lna_gain");

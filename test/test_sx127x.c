@@ -670,10 +670,11 @@ static void test_lora(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_rx_get_packet_snr(device, &snr));
   TEST_ASSERT_EQUAL_FLOAT(-5.25, snr);
 
+  // SX1272/73 RSSI constant is -139: 134 - 139 - 5.25
   registers[0x1a] = 134;
   int16_t rssi;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_rx_get_packet_rssi(device, &rssi));
-  TEST_ASSERT_EQUAL_INT(-28, rssi);
+  TEST_ASSERT_EQUAL_INT(-10, rssi);
 
   registers[0x28] = 0x0F;
   registers[0x29] = 0xFF;
@@ -1373,6 +1374,37 @@ static void test_lora_errata23_deep_sleep(void) {
   assert_errata23_disabled(868000000);
 }
 
+// SX1272/73 keeps modulation shaping in RegOpMode bits 4-3, not in RegPaRamp
+static void test_sx1272_data_shaping(void) {
+  registers[0x42] = SX1272_VERSION;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_set_data_shaping(SX127X_BT_0_5, SX127X_PA_RAMP_10, device));
+  TEST_ASSERT_EQUAL_HEX8(0b00010000, registers[0x01] & 0b00011000);
+  TEST_ASSERT_EQUAL_HEX8(SX127X_PA_RAMP_10, registers[0x0a]);
+  // mode changes must keep the shaping
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
+  TEST_ASSERT_EQUAL_HEX8(0b00010000, registers[0x01] & 0b00011000);
+  TEST_ASSERT_EQUAL_HEX8(SX127X_MODE_RX_CONT, registers[0x01] & 0b111);
+  sx127x_fsk_data_shaping_t shaping;
+  sx127x_pa_ramp_t ramp;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_get_data_shaping(device, &shaping, &ramp));
+  TEST_ASSERT_EQUAL_INT(SX127X_BT_0_5, shaping);
+  TEST_ASSERT_EQUAL_INT(SX127X_PA_RAMP_10, ramp);
+}
+
+// SX1272/73 RFO: Pout = -1 + OutputPower, range -1..14
+static void test_sx1272_pa_config(void) {
+  registers[0x42] = SX1272_VERSION;
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, -2, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, 15, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, 13, device));
+  TEST_ASSERT_EQUAL_HEX8(14, registers[0x09]);
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_tx_set_pa_config(SX127X_PA_PIN_RFO, -1, device));
+  TEST_ASSERT_EQUAL_HEX8(0, registers[0x09]);
+}
+
 // sx1272 errata 2.2: only bit 7 of RegDetectOptimize is cleared, the frequency and IF registers are untouched
 static void test_lora_errata22_sx1272(void) {
   registers[0x42] = SX1272_VERSION;
@@ -1452,5 +1484,7 @@ int main(void) {
   RUN_TEST(test_lora_errata23_modem_switch);
   RUN_TEST(test_lora_errata23_deep_sleep);
   RUN_TEST(test_lora_errata22_sx1272);
+  RUN_TEST(test_sx1272_data_shaping);
+  RUN_TEST(test_sx1272_pa_config);
   return UNITY_END();
 }
