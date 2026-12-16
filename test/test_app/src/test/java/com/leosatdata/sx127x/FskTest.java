@@ -14,8 +14,7 @@ public class FskTest {
 	private static Sx127x rx;
 	private static Sx127x tx;
 	private static final long DEEP_SLEEP_TIMEOUT_MILLIS = 5000;
-	private static long frequency = 868200000L;
-	private static long frequencyExpected = 868199951L;
+	private static long frequency;
 
 	@BeforeClass
 	public static void init() {
@@ -24,6 +23,12 @@ public class FskTest {
 		rx.start();
 		tx = new Sx127x(devices[1], 10000, "tx");
 		tx.start();
+
+		String freqStr = System.getProperty("freq");
+		if (freqStr == null) {
+			freqStr = "434500000";
+		}
+		frequency = Long.valueOf(freqStr);
 	}
 
 	@Test
@@ -222,7 +227,7 @@ public class FskTest {
 
 	@Test
 	public void testReset() {
-		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
+		assertEquals(frequency, rx.sx127x_get_frequency());
 		// do not assert same chip type twice
 		sx127x_chip_version rxVersion = rx.sx127x_get_chip_version();
 		sx127x_chip_version txVersion = tx.sx127x_get_chip_version();
@@ -297,7 +302,7 @@ public class FskTest {
 		assertEquals(req, rx.sx127x_get_opmod());
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_FSK));
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
+		assertEquals(frequency, rx.sx127x_get_frequency());
 		int gain = 4;
 		rx.sx127x_rx_set_lna_gain(gain);
 		assertEquals(gain, rx.sx127x_rx_get_lna_gain());
@@ -357,10 +362,10 @@ public class FskTest {
 		tx.reset();
 		tx.resetUart();
 		OpMode req = new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_FSK);
-		rx.sx127x_set_opmod(req);
-		rx.sx127x_set_frequency(frequency);
-		tx.sx127x_set_opmod(req);
-		tx.sx127x_set_frequency(frequency);
+		assertEquals(0, rx.sx127x_set_opmod(req));
+		assertEquals(0, rx.sx127x_set_frequency(frequency));
+		assertEquals(0, tx.sx127x_set_opmod(req));
+		assertEquals(0, tx.sx127x_set_frequency(frequency));
 	}
 
 	@AfterClass

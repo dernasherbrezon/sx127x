@@ -23,7 +23,7 @@ public class OokTest {
 
 		String freqStr = System.getProperty("freq");
 		if (freqStr == null) {
-			freqStr = "434200000";
+			freqStr = "434500000";
 		}
 		frequency = Long.valueOf(freqStr);
 	}
@@ -56,13 +56,44 @@ public class OokTest {
 	@Test
 	public void testReset() {
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(434199951L, rx.sx127x_get_frequency());
-		rx.reset();
-		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_OOK));
-		assertEquals(434000000, rx.sx127x_get_frequency());
-		assertEquals(new OokDataShaping(sx127x_ook_data_shaping_t.SX127X_OOK_SHAPING_NONE, sx127x_pa_ramp_t.SX127X_PA_RAMP_10), rx.sx127x_ook_get_data_shaping());
-		assertEquals(sx127x_ook_thresh_type_t.SX127X_OOK_PEAK, rx.sx127x_ook_get_ook_thresh_type());
-		assertEquals(new PeakMode(sx127x_ook_peak_thresh_step_t.SX127X_0_5_DB, 12, sx127x_ook_peak_thresh_dec_t.SX127X_1_1_CHIP), rx.sx127x_ook_rx_get_peak_mode());
+		assertEquals(frequency, rx.sx127x_get_frequency());
+		// do not assert same chip type twice
+		sx127x_chip_version rxVersion = rx.sx127x_get_chip_version();
+		sx127x_chip_version txVersion = tx.sx127x_get_chip_version();
+		if (rxVersion != txVersion) {
+			if (rxVersion == sx127x_chip_version.SX1276_VERSION) {
+				assertSx1276(rx);
+				assertSx1272(tx);
+			} else {
+				assertSx1276(tx);
+				assertSx1272(rx);
+			}
+		} else {
+			if (rxVersion == sx127x_chip_version.SX1276_VERSION) {
+				assertSx1276(rx);
+			} else {
+				assertSx1272(rx);
+			}
+		}
+	}
+	
+	private static void assertSx1272(Sx127x chip) {
+		chip.reset();
+		chip.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_OOK));
+		assertEquals(915000000, chip.sx127x_get_frequency());
+		assertEquals(new OokDataShaping(sx127x_ook_data_shaping_t.SX127X_OOK_SHAPING_NONE, sx127x_pa_ramp_t.SX127X_PA_RAMP_10), chip.sx127x_ook_get_data_shaping());
+		assertEquals(sx127x_ook_thresh_type_t.SX127X_OOK_PEAK, chip.sx127x_ook_get_ook_thresh_type());
+		assertEquals(new PeakMode(sx127x_ook_peak_thresh_step_t.SX127X_0_5_DB, 12, sx127x_ook_peak_thresh_dec_t.SX127X_1_1_CHIP), chip.sx127x_ook_rx_get_peak_mode());
+
+	}
+
+	private static void assertSx1276(Sx127x chip) {
+		chip.reset();
+		chip.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_SLEEP, sx127x_modulation_t.SX127X_MODULATION_OOK));
+		assertEquals(434000000, chip.sx127x_get_frequency());
+		assertEquals(new OokDataShaping(sx127x_ook_data_shaping_t.SX127X_OOK_SHAPING_NONE, sx127x_pa_ramp_t.SX127X_PA_RAMP_10), chip.sx127x_ook_get_data_shaping());
+		assertEquals(sx127x_ook_thresh_type_t.SX127X_OOK_PEAK, chip.sx127x_ook_get_ook_thresh_type());
+		assertEquals(new PeakMode(sx127x_ook_peak_thresh_step_t.SX127X_0_5_DB, 12, sx127x_ook_peak_thresh_dec_t.SX127X_1_1_CHIP), chip.sx127x_ook_rx_get_peak_mode());
 	}
 
 	@Test

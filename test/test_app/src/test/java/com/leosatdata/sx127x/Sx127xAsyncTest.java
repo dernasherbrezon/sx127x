@@ -26,7 +26,7 @@ public class Sx127xAsyncTest {
 
 		String freqStr = System.getProperty("freq");
 		if (freqStr == null) {
-			freqStr = "434200000";
+			freqStr = "434500000";
 		}
 		frequency = Long.valueOf(freqStr);
 	}

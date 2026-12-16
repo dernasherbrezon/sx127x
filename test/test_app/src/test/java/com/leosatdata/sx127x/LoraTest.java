@@ -19,8 +19,7 @@ public class LoraTest {
 	private static Sx127x rx;
 	private static Sx127x tx;
 	private static final long DEEP_SLEEP_TIMEOUT_MILLIS = 5000;
-	private static long frequency = 868200000L;
-	private static long frequencyExpected = 868199951L;
+	private static long frequency;
 
 	@BeforeClass
 	public static void init() {
@@ -29,6 +28,12 @@ public class LoraTest {
 		rx.start();
 		tx = new Sx127x(devices[1], 10000, "tx");
 		tx.start();
+
+		String freqStr = System.getProperty("freq");
+		if (freqStr == null) {
+			freqStr = "434500000";
+		}
+		frequency = Long.valueOf(freqStr);
 	}
 
 	@Test
@@ -39,7 +44,7 @@ public class LoraTest {
 		assertEquals(req, rx.sx127x_get_opmod());
 		rx.sx127x_set_opmod(new OpMode(sx127x_mode_t.SX127X_MODE_STANDBY, sx127x_modulation_t.SX127X_MODULATION_LORA));
 		rx.sx127x_set_frequency(frequency);
-		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
+		assertEquals(frequency, rx.sx127x_get_frequency());
 		long bw = 125000;
 		rx.sx127x_lora_set_bandwidth(bw);
 		assertEquals(bw, rx.sx127x_lora_get_bandwidth());
@@ -98,7 +103,8 @@ public class LoraTest {
 
 		if (sx1276) {
 			rx.sx127x_lora_set_ppm_offset(4000);
-			assertEquals(3655, rx.sx127x_lora_get_ppm_offset());
+			// make test stable across different frequencies
+			assertEquals(365, (int) (rx.sx127x_lora_get_ppm_offset() / 10));
 		}
 
 		gain = 0;
@@ -117,7 +123,7 @@ public class LoraTest {
 
 	@Test
 	public void testReset() {
-		assertEquals(frequencyExpected, rx.sx127x_get_frequency());
+		assertEquals(frequency, rx.sx127x_get_frequency());
 		// do not assert same chip type twice
 		sx127x_chip_version rxVersion = rx.sx127x_get_chip_version();
 		sx127x_chip_version txVersion = tx.sx127x_get_chip_version();
