@@ -457,6 +457,10 @@ public class Sx127xAsync {
 		result.setPa_ramp(sx127x_pa_ramp_t.valueOf(parts[1]));
 		return result;
 	}
+	
+	public String sx127x_get_lib_version() {
+		return query("AT+VER?");
+	}
 
 	public int sx127x_fsk_ook_set_preamble_type(sx127x_preamble_type_t type) {
 		return sendRequestWithCode("AT+PTYPE=" + type);

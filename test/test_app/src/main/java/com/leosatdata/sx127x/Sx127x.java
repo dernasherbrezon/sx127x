@@ -285,6 +285,10 @@ public class Sx127x {
 		return result;
 	}
 
+	public String sx127x_get_lib_version() {
+		return query("AT+VER?");
+	}
+
 	public sx127x_chip_version sx127x_get_chip_version() {
 		return sx127x_chip_version.valueOfCode(Integer.parseInt(query("AT+CHIPVER?")));
 	}

@@ -27,6 +27,14 @@ static int at_command_with_hex(const char *prefix, size_t bytes) {
   return at_command(command);
 }
 
+static void test_at_version(void) {
+  char input[] = "AT+VER?";
+  char output[64] = {0};
+  TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_at_handler(device, input, output, sizeof(output)));
+  TEST_ASSERT_EQUAL_STRING(SX127X_LIB_VERSION "\r\nOK\r\n", output);
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+VER"));
+}
+
 static void test_at_invalid_input(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+"));
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, at_command("AT+="));
@@ -91,6 +99,7 @@ void setUp(void) {
 
 int main(void) {
   UNITY_BEGIN();
+  RUN_TEST(test_at_version);
   RUN_TEST(test_at_invalid_input);
   RUN_TEST(test_at_frequency_hopping);
   return UNITY_END();

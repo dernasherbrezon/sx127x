@@ -592,7 +592,13 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
   }
 
   // Handle commands
-  if (strcmp(cmd_name, "OPMOD") == 0) {
+  if (strcmp(cmd_name, "VER") == 0) {
+    if (!is_query) {
+      return SX127X_ERR_INVALID_ARG;
+    }
+    snprintf(output, output_len, "%s\r\n", SX127X_LIB_VERSION);
+    return SX127X_OK;
+  } else if (strcmp(cmd_name, "OPMOD") == 0) {
     if (is_query) {
       sx127x_mode_t mode;
       sx127x_modulation_t modulation;
