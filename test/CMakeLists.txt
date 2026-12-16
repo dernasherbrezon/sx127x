@@ -9,6 +9,14 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 endif()
 find_package(PkgConfig REQUIRED)
 
+# AddressSanitizer and UndefinedBehaviorSanitizer. Disable with -DENABLE_SANITIZERS=OFF
+option(ENABLE_SANITIZERS "Build tests with ASan and UBSan" ON)
+if(ENABLE_SANITIZERS)
+    # -fno-sanitize-recover makes undefined behavior fail the test instead of only printing it
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g)
+    link_libraries(-fsanitize=address,undefined)
+endif()
+
 add_library(sx127xlib
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/sx127x.c
 )
