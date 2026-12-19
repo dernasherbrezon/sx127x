@@ -17,8 +17,9 @@
     }                            \
   } while (0)
 
-uint64_t *frequencies = NULL;
-uint8_t frequencies_length = 0;
+static uint64_t *frequencies = NULL;
+static uint8_t frequencies_length = 0;
+static const char symbols[] = "0123456789ABCDEF";
 
 static sx127x_packet_encoding_t parse_packet_encoding(const char *str) {
   if (strcmp(str, "SX127X_MANCHESTER") == 0) return SX127X_MANCHESTER;
@@ -512,8 +513,6 @@ static int split_params(char *input, char *params[]) {
   return count;
 }
 
-const char SYMBOLS[] = "0123456789ABCDEF";
-
 static int at_util_string2hex(const char *str, uint8_t *output, size_t output_capacity, size_t *output_len) {
   size_t len = 0;
   size_t str_len = strlen(str);
@@ -557,8 +556,8 @@ static int at_util_string2hex(const char *str, uint8_t *output, size_t output_ca
 static int at_util_hex2string(const uint8_t *input, size_t input_len, char *output) {
   for (size_t i = 0; i < input_len; i++) {
     uint8_t cur = input[i];
-    output[2 * i] = SYMBOLS[cur >> 4];
-    output[2 * i + 1] = SYMBOLS[cur & 0x0F];
+    output[2 * i] = symbols[cur >> 4];
+    output[2 * i + 1] = symbols[cur & 0x0F];
   }
   output[input_len * 2] = '\0';
   return SX127X_OK;
