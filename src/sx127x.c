@@ -110,10 +110,10 @@ static const uint32_t sx127x_timer_resolution_us[] = {0, 64, 4100, 262000};
     }                                                                                           \
   } while (0)
 
-static uint8_t sx1276_bw[] = {0b00000000, 0b00010000, 0b00100000, 0b00110000, 0b01000000, 0b01010000, 0b01100000, 0b01110000, 0b10000000, 0b10010000};
-static uint8_t sx1272_bw[] = {0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b01000000, 0b10000000};
-static uint8_t sx1276_cr[] = {0b00000010, 0b00000100, 0b00000110, 0b00001000};
-static uint8_t sx1272_cr[] = {0b00001000, 0b00010000, 0b00011000, 0b00100000};
+static const uint8_t sx1276_bw[] = {0b00000000, 0b00010000, 0b00100000, 0b00110000, 0b01000000, 0b01010000, 0b01100000, 0b01110000, 0b10000000, 0b10010000};
+static const uint8_t sx1272_bw[] = {0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b01000000, 0b10000000};
+static const uint8_t sx1276_cr[] = {0b00000010, 0b00000100, 0b00000110, 0b00001000};
+static const uint8_t sx1272_cr[] = {0b00001000, 0b00010000, 0b00011000, 0b00100000};
 
 static int sx127x_shadow_spi_read_registers(int reg, shadow_spi_device_t *spi_device, size_t data_length, uint32_t *result) {
 #ifdef CONFIG_SX127X_DISABLE_SPI_CACHE
