@@ -831,7 +831,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     if (is_query) {
       sx127x_pa_pin_t pin;
       int power;
-      ERROR_CHECK (sx127x_tx_get_pa_config(device, &pin, &power));
+      ERROR_CHECK(sx127x_tx_get_pa_config(device, &pin, &power));
       snprintf(output, output_len, "%s,%d\r\n", format_pa_pin(pin), power);
       return SX127X_OK;
     } else {
@@ -851,7 +851,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     if (is_query) {
       bool enabled;
       uint8_t milliamps;
-      ERROR_CHECK (sx127x_tx_get_ocp(device, &enabled, &milliamps));
+      ERROR_CHECK(sx127x_tx_get_ocp(device, &enabled, &milliamps));
       if (!enabled) {
         snprintf(output, output_len, "DISABLED\r\n");
         return SX127X_OK;
@@ -873,7 +873,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
     if (is_query) {
       bool enabled;
       sx127x_tx_header_t header;
-      ERROR_CHECK (sx127x_lora_tx_get_explicit_header(device, &enabled, &header));
+      ERROR_CHECK(sx127x_lora_tx_get_explicit_header(device, &enabled, &header));
       if (!enabled) {
         snprintf(output, output_len, "DISABLED\r\n");
         return SX127X_OK;
@@ -1355,6 +1355,9 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
       uint64_t *new_frequencies = NULL;
       if (new_length > 0) {
         new_frequencies = malloc(sizeof(uint64_t) * new_length);
+        if (new_frequencies == NULL) {
+          return SX127X_ERR_NO_MEM;
+        }
         for (int i = 0; i < new_length; i++) {
           new_frequencies[i] = atoll(params[i + 1]);
         }
