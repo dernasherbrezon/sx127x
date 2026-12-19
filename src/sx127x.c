@@ -1378,6 +1378,7 @@ int sx127x_lora_tx_set_explicit_header(sx127x_tx_header_t *header, sx127x *devic
 }
 
 int sx127x_lora_tx_get_explicit_header(sx127x *device, bool *enabled, sx127x_tx_header_t *header) {
+  CHECK_MODULATION(device, SX127X_MODULATION_LORA);
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(REGMODEMCONFIG1, &device->spi_device, &raw));
   if (device->chip_version == SX1276_VERSION) {
@@ -1855,6 +1856,7 @@ int sx127x_fsk_ook_set_syncword(const uint8_t *syncword, uint8_t syncword_length
 }
 
 int sx127x_fsk_ook_get_syncword(sx127x *device, uint8_t *syncword, uint8_t *syncword_length) {
+  CHECK_FSK_OOK_MODULATION(device);
   uint8_t raw;
   ERROR_CHECK(sx127x_read_register(REGSYNCCONFIG, &device->spi_device, &raw));
   *syncword_length = (raw & 0b111) + 1;
