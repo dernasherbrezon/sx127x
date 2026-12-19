@@ -932,6 +932,10 @@ int sx127x_rx_get_lna_boost_hf(sx127x *device, bool *value) {
 
 int sx127x_lora_set_bandwidth(sx127x_bw_t bandwidth, sx127x *device) {
   CHECK_MODULATION(device, SX127X_MODULATION_LORA);
+  // sx127x_hz_to_bandwidth can return -1 on unknown bandwidth
+  if ((int8_t) bandwidth < 0) {
+    return SX127X_ERR_INVALID_ARG;
+  }
   if (device->chip_version == SX1272_VERSION) {
     if (((uint8_t) bandwidth) < (uint8_t) SX127X_BW_125000 || ((uint8_t) bandwidth) > (uint8_t) SX127X_BW_500000) {
       return SX127X_ERR_INVALID_ARG;

@@ -649,11 +649,7 @@ static int sx127x_at_handler_impl(sx127x *device, char *input, char *output, siz
       if (param_count != 1) {
         return SX127X_ERR_INVALID_ARG;
       }
-      sx127x_bw_t bandwidth = sx127x_hz_to_bandwidth(atoi(params[0]));
-      if (bandwidth == -1) {
-        return SX127X_ERR_INVALID_ARG;
-      }
-      return sx127x_lora_set_bandwidth(bandwidth, device);
+      return sx127x_lora_set_bandwidth(sx127x_hz_to_bandwidth(atoi(params[0])), device);
     }
   }
 

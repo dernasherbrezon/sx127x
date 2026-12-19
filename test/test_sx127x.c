@@ -1063,6 +1063,7 @@ static void test_lora_errata21_bandwidth_change(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
   errata_reset_registers();
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_frequency(868000000, device));
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_ARG, sx127x_lora_set_bandwidth(sx127x_hz_to_bandwidth(12), device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_bandwidth(SX127X_BW_500000, device));
   errata_enter_rx();
   TEST_ASSERT_EQUAL_INT(0x02, registers[ERRATA_REG1]);

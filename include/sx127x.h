@@ -499,7 +499,7 @@ uint32_t sx127x_bandwidth_to_hz(sx127x_bw_t bandwidth);
 /**
  * @brief Convert hz to bandwidth enum
  * @param bandwidth_hz Bandwidth in hz
- * @return Bandwidth enum
+ * @return Bandwidth enum or -1 if bandwidth is not supported
  */
 sx127x_bw_t sx127x_hz_to_bandwidth(uint32_t bandwidth_hz);
 

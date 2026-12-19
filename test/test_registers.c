@@ -205,6 +205,7 @@ void test_registers_lora(sx127x *device) {
   TEST_ASSERT_EQUAL_MESSAGE(SX127X_BW_125000, bandwidth, "invalid bandwidth");
   TEST_ASSERT_EQUAL_INT_MESSAGE(125000, sx127x_bandwidth_to_hz(bandwidth), "unable to sx127x_bandwidth_to_hz");
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_BW_15600, sx127x_hz_to_bandwidth(15600), "unable to sx127x_hz_to_bandwidth");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(-1, (int8_t) sx127x_hz_to_bandwidth(12), "unable to sx127x_hz_to_bandwidth");
 
   TEST_ASSERT_EQUAL_INT_MESSAGE(SX127X_OK, sx127x_lora_set_implicit_header(NULL, device), "unable to sx127x_lora_set_implicit_header");
   bool enabled;
