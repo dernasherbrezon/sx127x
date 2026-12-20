@@ -42,6 +42,7 @@ extern "C" {
 #define SX127X_ERR_INVALID_ARG 0x102     /*!< Invalid argument */
 #define SX127X_ERR_INVALID_STATE 0x103   /*!< Invalid state. Most likely function is not applicable for the selected modem */
 #define SX127X_ERR_NOT_FOUND 0x105       /*!< Requested resource not found */
+#define SX127X_ERR_TIMEOUT 0x107         /*!< Operation timed out */
 #define SX127X_ERR_INVALID_VERSION 0x10A /*!< Version was invalid */
 #define SX127X_ERR_SPI 0x10B             /*!< SPI communication with the chip failed */
 
@@ -1463,6 +1464,7 @@ int sx127x_fsk_ook_rx_get_preamble_detector(sx127x *device, bool *enable, uint8_
  * @param device Pointer to variable to hold the device handle
  * @return int
  *         - SX127X_ERR_INVALID_STATE if current state is not STANDBY or selected modem is not FSK/OOK
+ *         - SX127X_ERR_TIMEOUT       if calibration didn't finish
  *         - SX127X_OK                on success
  */
 int sx127x_fsk_ook_rx_calibrate(sx127x *device);

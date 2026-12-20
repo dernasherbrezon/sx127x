@@ -77,6 +77,8 @@
 
 // 2 timers * 255 * 262ms
 #define MAX_BEACON_INTERVAL_MS 133620
+// each poll is an SPI transfer of 2 bytes: at least 1.6us at 10MHz, so at least 160ms in total
+#define IMAGE_CALIBRATION_MAX_POLLS 100000
 // sequencer timer resolutions, indexed by the value of RegTimerResol bits
 static const uint32_t sx127x_timer_resolution_us[] = {0, 64, 4100, 262000};
 
@@ -2062,10 +2064,13 @@ int sx127x_fsk_ook_rx_calibrate(sx127x *device) {
   ERROR_CHECK(sx127x_append_register(REGIMAGECAL, value, 0b10111111, &device->spi_device));
 
   uint8_t calibration_running = 0b00100000; // ImageCalRunning
-  do {
+  for (uint32_t i = 0; i < IMAGE_CALIBRATION_MAX_POLLS; i++) {
     ERROR_CHECK(sx127x_read_register(REGIMAGECAL, &device->spi_device, &value));
-  } while ((value & calibration_running) == calibration_running);
-  return SX127X_OK;
+    if ((value & calibration_running) == 0) {
+      return SX127X_OK;
+    }
+  }
+  return SX127X_ERR_TIMEOUT;
 }
 
 int sx127x_fsk_ook_get_raw_temperature(sx127x *device, int8_t *raw_temperature) {

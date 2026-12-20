@@ -645,6 +645,9 @@ static void test_fsk_ook(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_calibrate(device));
   TEST_ASSERT_EQUAL_INT(0b01000000, registers[0x3b]); // start calibration attempted
+  registers[0x3b] = 0b00100000; // calibration never finishes
+  TEST_ASSERT_EQUAL_INT(SX127X_ERR_TIMEOUT, sx127x_fsk_ook_rx_calibrate(device));
+  registers[0x3b] = 0b01000000;
 
   registers[0x3c] = 22;
   int8_t raw_temperature;
