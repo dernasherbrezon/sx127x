@@ -17,7 +17,7 @@ void app_main() {
 
   ESP_ERROR_CHECK(sx127x_create(spi_device, &device));
 
-  uint8_t value = 0b01100111;
+  uint8_t value = 0x67;  // 0b01100111
   ESP_ERROR_CHECK(sx127x_write_register(REGINVERTIQ, value, &device.spi_device));
   printf("written: %d\n", value);
   uint8_t written = 0;

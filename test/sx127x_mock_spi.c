@@ -22,10 +22,10 @@ uint8_t sx127x_mock_inactive_page[0x40];
 // sx127x_mock_registers always contains the page of the selected modem
 static void sx127x_mock_write_opmode(uint8_t value) {
   uint8_t previous = sx127x_mock_registers[0x01];
-  if ((previous & 0b00000111) != 0) {
-    value = (value & 0b01111111) | (previous & 0b10000000);
+  if ((previous & 0x07) != 0) {                  // 0b00000111
+    value = (value & 0x7f) | (previous & 0x80);  // 0b01111111, 0b10000000
   }
-  if ((previous & 0b10000000) != (value & 0b10000000)) {
+  if ((previous & 0x80) != (value & 0x80)) {  // 0b10000000, 0b10000000
     for (int i = 0x0d; i <= 0x3f; i++) {
       uint8_t tmp = sx127x_mock_registers[i];
       sx127x_mock_registers[i] = sx127x_mock_inactive_page[i];
@@ -45,7 +45,7 @@ int sx127x_spi_read_registers(int reg, void *spi_device, size_t data_length, uin
     }
     sx127x_mock_expected_response_current += data_length;
     if (sx127x_mock_expected_response_current == sx127x_mock_expected_response_length) {
-      sx127x_mock_registers[0x3f] = 0b01000000;  // fifo empty
+      sx127x_mock_registers[0x3f] = 0x40;        // 0b01000000 - fifo empty
     }
   } else {
     for (int i = 0; i < data_length; i++) {
@@ -69,7 +69,7 @@ int sx127x_spi_read_buffer(int reg, uint8_t *buffer, size_t buffer_length, void 
   memcpy(buffer, sx127x_mock_expected_response + sx127x_mock_expected_response_current, buffer_length);
   sx127x_mock_expected_response_current += buffer_length;
   if (sx127x_mock_expected_response_current == sx127x_mock_expected_response_length) {
-    sx127x_mock_registers[0x3f] = 0b01000000;  // fifo empty
+    sx127x_mock_registers[0x3f] = 0x40;        // 0b01000000 - fifo empty
   }
   return sx127x_mock_expected_code;
 }

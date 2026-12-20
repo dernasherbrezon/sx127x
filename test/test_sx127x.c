@@ -60,7 +60,7 @@ static void test_fsk_ook_rx(void) {
   // 1. Small payload which should fit into FIFO
   payload[0] = 63;
   spi_mock_fifo(payload, 64, SX127X_OK);
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(payload[0], rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
@@ -68,11 +68,11 @@ static void test_fsk_ook_rx(void) {
   // 2. Max payload
   payload[0] = 255;
   spi_mock_fifo(payload, 256, SX127X_OK);
-  registers[0x3f] = 0b00100000;  // fifolevel
+  registers[0x3f] = 0x20;        // 0b00100000 - fifolevel
   for (int i = 0; i < 8; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(payload[0], rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
@@ -81,7 +81,7 @@ static void test_fsk_ook_rx(void) {
   payload[0] = 63;
   spi_mock_fifo(payload, 64, SX127X_OK);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NODE_AND_BROADCAST, 0x11, 0x12, device));
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(payload[0] - 1, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 2, rx_callback_data, rx_callback_data_length);
@@ -90,11 +90,11 @@ static void test_fsk_ook_rx(void) {
   payload[0] = 255;
   spi_mock_fifo(payload, 256, SX127X_OK);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NODE_AND_BROADCAST, 0x11, 0x12, device));
-  registers[0x3f] = 0b00100000;  // fifolevel
+  registers[0x3f] = 0x20;        // 0b00100000 - fifolevel
   for (int i = 0; i < 8; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(payload[0] - 1, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 2, rx_callback_data, rx_callback_data_length);
@@ -104,7 +104,7 @@ static void test_fsk_ook_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_FIXED, packet_length, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NONE, 0x00, 0x00, device));
   spi_mock_fifo(payload, packet_length, SX127X_OK);
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(packet_length, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload, rx_callback_data, rx_callback_data_length);
@@ -114,7 +114,7 @@ static void test_fsk_ook_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_FIXED, packet_length, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NODE_AND_BROADCAST, 0x11, 0x12, device));
   spi_mock_fifo(payload, packet_length + 1, SX127X_OK);
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(packet_length - 1, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
@@ -124,11 +124,11 @@ static void test_fsk_ook_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_FIXED, packet_length, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NONE, 0x00, 0x00, device));
   spi_mock_fifo(payload, packet_length, SX127X_OK);
-  registers[0x3f] = 0b00100000;  // fifolevel
+  registers[0x3f] = 0x20;        // 0b00100000 - fifolevel
   for (int i = 0; i < 80; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(packet_length, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload, rx_callback_data, rx_callback_data_length);
@@ -138,11 +138,11 @@ static void test_fsk_ook_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_FIXED, packet_length, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_address_filtering(SX127X_FILTER_NODE_AND_BROADCAST, 0x11, 0x12, device));
   spi_mock_fifo(payload, packet_length, SX127X_OK);
-  registers[0x3f] = 0b00100000;  // fifolevel
+  registers[0x3f] = 0x20;        // 0b00100000 - fifolevel
   for (int i = 0; i < 80; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(packet_length - 1, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
@@ -154,16 +154,16 @@ static void test_fsk_ook_rx(void) {
   rx_callback_data_length = 0;
   payload[0] = 63;
   spi_mock_fifo(payload, 64, SX127X_OK);
-  registers[0x3f] = 0b00000100;  // payload_ready
+  registers[0x3f] = 0x04;        // 0b00000100 - payload_ready
   sx127x_handle_interrupt(device);
-  TEST_ASSERT_EQUAL_INT(0b00010000, registers[0x3f]);  // fifo_overrun
+  TEST_ASSERT_EQUAL_INT(0x10, registers[0x3f]);        // 0b00010000 - fifo_overrun
   TEST_ASSERT_EQUAL_INT(0, rx_callback_data_length);
 
   // 10. Small payload with ignored CRC
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_crc(SX127X_CRC_NONE, device));
   payload[0] = 63;
   spi_mock_fifo(payload, 64, SX127X_OK);
-  registers[0x3f] = 0b00000100;  // payload_ready
+  registers[0x3f] = 0x04;        // 0b00000100 - payload_ready
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(payload[0], rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, rx_callback_data_length);
@@ -181,9 +181,9 @@ static void test_fsk_ook_rx_tail_burst(void) {
   }
   payload[0] = 100;
   spi_mock_fifo(payload, 101, SX127X_OK);
-  registers[0x3f] = 0b00100000;  // fifolevel
+  registers[0x3f] = 0x20;        // 0b00100000 - fifolevel
   sx127x_handle_interrupt(device);
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_mock_fifo_register_reads = 0;
   sx127x_mock_fifo_buffer_reads = 0;
   sx127x_handle_interrupt(device);
@@ -209,25 +209,25 @@ static void test_fsk_ook_rx_overrun(void) {
   // 1. first batch of a long packet is read: length and offset are stored
   payload[0] = 200;
   spi_mock_fifo(payload, 201, SX127X_OK);
-  registers[0x3f] = 0b00100000;  // fifolevel
+  registers[0x3f] = 0x20;        // 0b00100000 - fifolevel
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(200, device->expected_packet_length);
   TEST_ASSERT_TRUE(device->fsk_ook_packet_sent_received > 0);
 
   // 2. FIFO overrun: partial packet is dropped, FIFO cleared and the state reset
   rx_callback_data_length = 0;
-  registers[0x3f] = 0b10110000;  // fifofull & fifolevel & fifo_overrun
+  registers[0x3f] = 0xb0;        // 0b10110000 - fifofull & fifolevel & fifo_overrun
   registers[0x3d] = 0;
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(0, device->expected_packet_length);
   TEST_ASSERT_EQUAL_INT(0, device->fsk_ook_packet_sent_received);
   TEST_ASSERT_EQUAL_INT(0, rx_callback_data_length);
-  TEST_ASSERT_EQUAL_INT(0, registers[0x0d] & 0b01000000);  // restart bit is not left set
+  TEST_ASSERT_EQUAL_INT(0, registers[0x0d] & 0x40);        // 0b01000000 - restart bit is not left set
 
   // 3. next packet is parsed from scratch
   payload[0] = 63;
   spi_mock_fifo(payload, 64, SX127X_OK);
-  registers[0x3f] = 0b00000110;  // payload_ready & crc_ok
+  registers[0x3f] = 0x06;        // 0b00000110 - payload_ready & crc_ok
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(63, rx_callback_data_length);
   TEST_ASSERT_EQUAL_MEMORY(payload + 1, rx_callback_data, 63);
@@ -235,11 +235,11 @@ static void test_fsk_ook_rx_overrun(void) {
   // 4. FIFO full without overrun yet: FIFO is drained
   payload[0] = 200;
   spi_mock_fifo(payload, 201, SX127X_OK);
-  registers[0x3f] = 0b10100000;  // fifofull & fifolevel
+  registers[0x3f] = 0xa0;        // 0b10100000 - fifofull & fifolevel
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(200, device->expected_packet_length);
   TEST_ASSERT_TRUE(device->fsk_ook_packet_sent_received > 0);
-  registers[0x3f] = 0b00010000;
+  registers[0x3f] = 0x10;  // 0b00010000
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(0, device->expected_packet_length);
 }
@@ -259,29 +259,29 @@ static void test_fsk_ook_beacon(void) {
   spi_assert_write(data, sizeof(data));
   TEST_ASSERT_EQUAL_INT(243, registers[0x39]);
   TEST_ASSERT_EQUAL_INT(57, registers[0x3a]);
-  TEST_ASSERT_EQUAL_INT(0b00001001, registers[0x38]);
+  TEST_ASSERT_EQUAL_INT(0x09, registers[0x38]);  // 0b00001001
 
-  TEST_ASSERT_EQUAL_INT(0b10011111, registers[0x35]);
-  TEST_ASSERT_EQUAL_INT(0b00010000, registers[0x3f]);
-  TEST_ASSERT_EQUAL_INT(0b00001000, registers[0x31]);
-  TEST_ASSERT_EQUAL_INT(0b10100100, registers[0x36]); // sequencer
+  TEST_ASSERT_EQUAL_INT(0x9f, registers[0x35]);  // 0b10011111
+  TEST_ASSERT_EQUAL_INT(0x10, registers[0x3f]);  // 0b00010000
+  TEST_ASSERT_EQUAL_INT(0x08, registers[0x31]);  // 0b00001000
+  TEST_ASSERT_EQUAL_INT(0xa4, registers[0x36]);  // 0b10100100 - sequencer
 
   // test different timer settings
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), 15, device));
   TEST_ASSERT_EQUAL_INT(117, registers[0x39]);
   TEST_ASSERT_EQUAL_INT(117, registers[0x3a]);
-  TEST_ASSERT_EQUAL_INT(0b00000101, registers[0x38]);
+  TEST_ASSERT_EQUAL_INT(0x05, registers[0x38]);  // 0b00000101
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), 20, device));
   TEST_ASSERT_EQUAL_INT(156, registers[0x39]);
   TEST_ASSERT_EQUAL_INT(156, registers[0x3a]);
-  TEST_ASSERT_EQUAL_INT(0b00000101, registers[0x38]);
+  TEST_ASSERT_EQUAL_INT(0x05, registers[0x38]);  // 0b00000101
 
   const uint32_t resolution_us[] = {0, 64, 4100, 262000};
   for (uint32_t interval_ms = 1; interval_ms <= 133620; interval_ms++) {
     spi_mock_write(SX127X_OK);
     TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_start_beacon(data, sizeof(data), interval_ms, device));
-    uint32_t resolution1 = resolution_us[(registers[REGTIMERRESOL] >> 2) & 0b11];
-    uint32_t resolution2 = resolution_us[registers[REGTIMERRESOL] & 0b11];
+    uint32_t resolution1 = resolution_us[(registers[REGTIMERRESOL] >> 2) & 0x03];  // 0b11
+    uint32_t resolution2 = resolution_us[registers[REGTIMERRESOL] & 0x03];         // 0b11
     char message[64];
     snprintf(message, sizeof(message), "interval %u ms", (unsigned int) interval_ms);
     TEST_ASSERT_TRUE_MESSAGE(registers[REGTIMER1COEF] > 0 && registers[REGTIMER2COEF] > 0, message);
@@ -292,9 +292,9 @@ static void test_fsk_ook_beacon(void) {
   }
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_stop_beacon(device));
-  TEST_ASSERT_EQUAL_INT(0b01000000, registers[0x36]); //stop sequencer
-  TEST_ASSERT_EQUAL_INT(0b00010000, registers[0x3f]);
-  TEST_ASSERT_EQUAL_INT(0b00000000, registers[0x31]);
+  TEST_ASSERT_EQUAL_INT(0x40, registers[0x36]);  // 0b01000000 - stop sequencer
+  TEST_ASSERT_EQUAL_INT(0x10, registers[0x3f]);  // 0b00010000
+  TEST_ASSERT_EQUAL_INT(0x00, registers[0x31]);  // 0b00000000
 }
 
 static void test_fsk_ook_tx(void) {
@@ -311,7 +311,7 @@ static void test_fsk_ook_tx(void) {
   payload[0] = 63;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission(payload + 1, payload[0], device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00001000;  // packet_sent
+  registers[0x3f] = 0x08;        // 0b00001000 - packet_sent
   sx127x_handle_interrupt(device);
   spi_assert_write(payload, payload[0] + 1);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
@@ -322,12 +322,12 @@ static void test_fsk_ook_tx(void) {
   payload[0] = 255;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission(payload + 1, payload[0], device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00000000;  // fifolevel goes down. request for refill
+  registers[0x3f] = 0x00;        // 0b00000000 - fifolevel goes down. request for refill
   // there is protection for refill more than in the actual packet, so it is safe to call the same interrupt multiple times
   for (int i = 0; i < 10; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00001000;  // packet_sent
+  registers[0x3f] = 0x08;        // 0b00001000 - packet_sent
   sx127x_handle_interrupt(device);
   spi_assert_write(payload, payload[0] + 1);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
@@ -338,7 +338,7 @@ static void test_fsk_ook_tx(void) {
   payload[0] = 62;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission_with_address(payload + 2, payload[0], payload[1], device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00001000;
+  registers[0x3f] = 0x08;  // 0b00001000
   sx127x_handle_interrupt(device);
   payload[0] = 63;  // the actual sent payload length is 1 more
   spi_assert_write(payload, payload[0] + 1);
@@ -350,11 +350,11 @@ static void test_fsk_ook_tx(void) {
   payload[0] = 254;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission_with_address(payload + 2, payload[0], payload[1], device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00000000;
+  registers[0x3f] = 0x00;  // 0b00000000
   for (int i = 0; i < 10; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00001000;
+  registers[0x3f] = 0x08;  // 0b00001000
   sx127x_handle_interrupt(device);
   payload[0] = 255;
   spi_assert_write(payload, payload[0] + 1);
@@ -367,7 +367,7 @@ static void test_fsk_ook_tx(void) {
   spi_mock_write(SX127X_OK);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission(payload, packet_length, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00001000;  // packet_sent
+  registers[0x3f] = 0x08;        // 0b00001000 - packet_sent
   sx127x_handle_interrupt(device);
   spi_assert_write(payload, packet_length);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
@@ -379,7 +379,7 @@ static void test_fsk_ook_tx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission_with_address(payload + 1, packet_length, payload[0], device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00001000;  // packet_sent
+  registers[0x3f] = 0x08;        // 0b00001000 - packet_sent
   sx127x_handle_interrupt(device);
   spi_assert_write(payload, packet_length + 1);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
@@ -391,12 +391,12 @@ static void test_fsk_ook_tx(void) {
   spi_mock_write(SX127X_OK);  // reset mock buffers
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission(payload, packet_length, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00000000;  // fifolevel goes down. request for refill
+  registers[0x3f] = 0x00;        // 0b00000000 - fifolevel goes down. request for refill
   // there is protection for refill more than in the actual packet, so it is safe to call the same interrupt multiple times
   for (int i = 0; i < 80; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00001000;  // packet_sent
+  registers[0x3f] = 0x08;        // 0b00001000 - packet_sent
   sx127x_handle_interrupt(device);
   spi_assert_write(payload, packet_length);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
@@ -407,12 +407,12 @@ static void test_fsk_ook_tx(void) {
   spi_mock_write(SX127X_OK);  // reset mock buffers
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_tx_set_for_transmission_with_address(payload + 1, packet_length, payload[0], device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
-  registers[0x3f] = 0b00000000;  // fifolevel goes down. request for refill
+  registers[0x3f] = 0x00;        // 0b00000000 - fifolevel goes down. request for refill
   // there is protection for refill more than in the actual packet, so it is safe to call the same interrupt multiple times
   for (int i = 0; i < 80; i++) {
     sx127x_handle_interrupt(device);
   }
-  registers[0x3f] = 0b00001000;  // packet_sent
+  registers[0x3f] = 0x08;        // 0b00001000 - packet_sent
   sx127x_handle_interrupt(device);
   spi_assert_write(payload, packet_length + 1);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
@@ -434,10 +434,10 @@ static void test_lora_tx(void) {
   spi_assert_write(payload, sizeof(payload));
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_LORA, device));
-  TEST_ASSERT_EQUAL_INT(0b01010000, registers[0x40]);
+  TEST_ASSERT_EQUAL_INT(0x50, registers[0x40]);  // 0b01010000
 
   // simulate interrupt
-  registers[0x12] = 0b00001000;  // tx done
+  registers[0x12] = 0x08;        // 0b00001000 - tx done
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(1, transmitted);
 }
@@ -471,14 +471,14 @@ static void test_lora_tx_base_address(void) {
 
 static void test_lora_rx(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_LORA, device));
-  TEST_ASSERT_EQUAL_INT(0b00000000, registers[0x40]);
+  TEST_ASSERT_EQUAL_INT(0x00, registers[0x40]);  // 0b00000000
   uint8_t payload[255];
   for (int i = 0; i < sizeof(payload); i++) {
     payload[i] = i;
   }
   sx127x_rx_set_callback(rx_callback, device, device);
   spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
-  registers[0x12] = 0b01000000;  // rx done
+  registers[0x12] = 0x40;        // 0b01000000 - rx done
   registers[0x13] = sizeof(payload);
   sx127x_handle_interrupt(device);
 
@@ -490,9 +490,9 @@ static void test_lora_rx(void) {
       .enable_crc = true,
       .length = 2};
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_implicit_header(&header, device));
-  TEST_ASSERT_EQUAL_INT(0b00000011, registers[0x1d]);
+  TEST_ASSERT_EQUAL_INT(0x03, registers[0x1d]);  // 0b00000011
   TEST_ASSERT_EQUAL_INT(header.length, registers[0x22]);
-  TEST_ASSERT_EQUAL_INT(0b00000100, registers[0x1e]);
+  TEST_ASSERT_EQUAL_INT(0x04, registers[0x1e]);  // 0b00000100
   spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(header.length, rx_callback_data_length);
@@ -516,7 +516,7 @@ static void test_lora_implicit_header_multiple_packets(void) {
     rx_callback_data = NULL;
     rx_callback_data_length = 0;
     spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
-    registers[0x12] = 0b01000000;  // rx done
+    registers[0x12] = 0x40;        // 0b01000000 - rx done
     sx127x_handle_interrupt(device);
     TEST_ASSERT_EQUAL_INT(header.length, rx_callback_data_length);
     TEST_ASSERT_EQUAL_MEMORY(payload, rx_callback_data, header.length);
@@ -524,7 +524,7 @@ static void test_lora_implicit_header_multiple_packets(void) {
   // back to explicit header: length comes from RegRxNbBytes again
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_implicit_header(NULL, device));
   spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
-  registers[0x12] = 0b01000000;
+  registers[0x12] = 0x40;  // 0b01000000
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(5, rx_callback_data_length);
 }
@@ -537,7 +537,7 @@ static void test_lora_packet_exceeds_buffer(void) {
   memset(payload, 1, sizeof(payload));
   // explicit header: packet is dropped
   spi_mock_fifo(payload, sizeof(payload), SX127X_OK);
-  registers[0x12] = 0b01000000;
+  registers[0x12] = 0x40;  // 0b01000000
   registers[0x13] = CONFIG_SX127X_MAX_PACKET_SIZE + 1;
   sx127x_handle_interrupt(device);
   TEST_ASSERT_NULL(rx_callback_data);
@@ -554,13 +554,13 @@ static void test_lora_packet_exceeds_buffer(void) {
 
 static void test_lora_cad(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_CAD, SX127X_MODULATION_LORA, device));
-  TEST_ASSERT_EQUAL_INT(0b10000000, registers[0x40]);
+  TEST_ASSERT_EQUAL_INT(0x80, registers[0x40]);  // 0b10000000
   sx127x_lora_cad_set_callback(cad_callback, device, device);
-  registers[0x12] = 0b00000101;  // cad detected
+  registers[0x12] = 0x05;        // 0b00000101 - cad detected
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(1, cad_status);
 
-  registers[0x12] = 0b00000100;  // cad not detected
+  registers[0x12] = 0x04;        // 0b00000100 - cad not detected
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(0, cad_status);
 }
@@ -572,27 +572,27 @@ static void test_fsk_ook_rssi(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_NOT_FOUND, sx127x_rx_get_packet_rssi(device, &rssi));
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
-  TEST_ASSERT_EQUAL_INT(0b11000001, registers[0x41]);
+  TEST_ASSERT_EQUAL_INT(0xc1, registers[0x41]);  // 0b11000001
 
   // simulate interrupt
-  registers[0x3e] = 0b00000010;
+  registers[0x3e] = 0x02;  // 0b00000010
   registers[0x11] = 30;
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_rx_get_packet_rssi(device, &rssi));
   TEST_ASSERT_EQUAL_INT(-15, rssi);
 
   // test sync address won't override rssi from preamble
-  registers[0x3e] = 0b00000010;
+  registers[0x3e] = 0x02;  // 0b00000010
   registers[0x11] = 30;
   sx127x_handle_interrupt(device);
-  registers[0x3e] = 0b00000001;
+  registers[0x3e] = 0x01;  // 0b00000001
   registers[0x11] = 33;
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_rx_get_packet_rssi(device, &rssi));
   TEST_ASSERT_EQUAL_INT(-15, rssi);
 
   // test sync address can also be used to measure rssi
-  registers[0x3e] = 0b00000001;
+  registers[0x3e] = 0x01;  // 0b00000001
   registers[0x11] = 30;
   sx127x_handle_interrupt(device);
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_rx_get_packet_rssi(device, &rssi));
@@ -619,11 +619,11 @@ static void test_fsk_ook(void) {
   // lower and upper bounds map to valid registers
   float bandwidth;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_set_bandwidth(2600.0f, device));
-  TEST_ASSERT_EQUAL_INT(0b10111, registers[0x12]);
+  TEST_ASSERT_EQUAL_INT(0x17, registers[0x12]);  // 0b10111
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_get_bandwidth(device, &bandwidth));
   TEST_ASSERT_EQUAL_FLOAT(2604.0f, (float) ((int) bandwidth));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_set_bandwidth(250000.0f, device));
-  TEST_ASSERT_EQUAL_INT(0b00001, registers[0x12]);
+  TEST_ASSERT_EQUAL_INT(0x01, registers[0x12]);  // 0b00001
 
   // OOK bit rate up to 32768 b/s is supported, FSK up to 300000 b/s
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_OOK, device));
@@ -644,10 +644,10 @@ static void test_fsk_ook(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_INVALID_STATE, sx127x_fsk_ook_rx_calibrate(device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_rx_calibrate(device));
-  TEST_ASSERT_EQUAL_INT(0b01000000, registers[0x3b]); // start calibration attempted
-  registers[0x3b] = 0b00100000; // calibration never finishes
+  TEST_ASSERT_EQUAL_INT(0x40, registers[0x3b]);  // 0b01000000 - start calibration attempted
+  registers[0x3b] = 0x20;                        // 0b00100000 - calibration never finishes
   TEST_ASSERT_EQUAL_INT(SX127X_ERR_TIMEOUT, sx127x_fsk_ook_rx_calibrate(device));
-  registers[0x3b] = 0b01000000;
+  registers[0x3b] = 0x40;  // 0b01000000
 
   registers[0x3c] = 22;
   int8_t raw_temperature;
@@ -658,7 +658,7 @@ static void test_fsk_ook(void) {
   TEST_ASSERT_EQUAL_INT(11, raw_temperature);
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_temp_monitor(false, device));
-  TEST_ASSERT_EQUAL_INT(0b01000001, registers[0x3b]); // + previous configuration
+  TEST_ASSERT_EQUAL_INT(0x41, registers[0x3b]);       // 0b01000001 - + previous configuration
 }
 
 static void test_lora(void) {
@@ -738,10 +738,10 @@ static void test_lora_low_datarate_optimization(void) {
 // conversion into register value can be off by one frequency step (61 Hz)
 #define TEST_ASSERT_FREQUENCY(expected, actual) TEST_ASSERT_INT_WITHIN(62, expected, actual)
 
-#define SX127X_IRQ_FLAG_FHSSCHANGECHANNEL 0b00000010
-#define SX127X_IRQ_FLAG_TXDONE 0b00001000
-#define SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR 0b00100000
-#define SX127X_IRQ_FLAG_RXDONE 0b01000000
+#define SX127X_IRQ_FLAG_FHSSCHANGECHANNEL 0x02  // 0b00000010
+#define SX127X_IRQ_FLAG_TXDONE 0x08             // 0b00001000
+#define SX127X_IRQ_FLAG_PAYLOAD_CRC_ERROR 0x20  // 0b00100000
+#define SX127X_IRQ_FLAG_RXDONE 0x40             // 0b01000000
 
 static uint64_t chip_frequency() {
   uint64_t raw = ((uint64_t) registers[REGFRFMSB] << 16) | ((uint64_t) registers[REGFRFMID] << 8) | registers[REGFRFLSB];
@@ -923,8 +923,8 @@ static void test_cache_multibyte_read(void) {
     TEST_ASSERT_EQUAL_INT(869000000, frequency);
   }
 
-  registers[REGPACKETCONFIG1] = 0b10010000;
-  registers[REGPACKETCONFIG2] = 0b01000111;
+  registers[REGPACKETCONFIG1] = 0x90;  // 0b10010000
+  registers[REGPACKETCONFIG2] = 0x47;  // 0b01000111
   registers[REGPAYLOADLENGTH_FSK] = 0xFF;
   sx127x_packet_format_t format;
   uint16_t max_payload_length;
@@ -933,9 +933,9 @@ static void test_cache_multibyte_read(void) {
   TEST_ASSERT_EQUAL_INT(2047, max_payload_length);
   // cached values are used for read-modify-write
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_encoding(SX127X_SCRAMBLED, device));
-  TEST_ASSERT_EQUAL_INT(0b11010000, registers[REGPACKETCONFIG1]);
+  TEST_ASSERT_EQUAL_INT(0xd0, registers[REGPACKETCONFIG1]);  // 0b11010000
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_ook_set_packet_format(SX127X_VARIABLE, 255, device));
-  TEST_ASSERT_EQUAL_INT(0b01000000, registers[REGPACKETCONFIG2]);
+  TEST_ASSERT_EQUAL_INT(0x40, registers[REGPACKETCONFIG2]);  // 0b01000000
 }
 
 static void test_cache_modem_switch(void) {
@@ -944,9 +944,9 @@ static void test_cache_modem_switch(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_preamble_length(8, device));
 
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_LORA, device));
-  registers[REGMODEMCONFIG3] = 0b00000100;
+  registers[REGMODEMCONFIG3] = 0x04;  // 0b00000100
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_lora_set_low_datarate_optimization(true, device));
-  TEST_ASSERT_EQUAL_INT(0b00001100, registers[REGMODEMCONFIG3]);
+  TEST_ASSERT_EQUAL_INT(0x0c, registers[REGMODEMCONFIG3]);  // 0b00001100
 
   // and back
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
@@ -959,7 +959,7 @@ static void test_cache_modem_switch(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_write_register(REGOPMODE, SX127X_MODULATION_LORA | SX127X_MODE_SLEEP, &device->spi_device));
   uint8_t value;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_read_register(REGMODEMCONFIG3, &device->spi_device, &value));
-  TEST_ASSERT_EQUAL_INT(0b00001100, value);
+  TEST_ASSERT_EQUAL_INT(0x0c, value);  // 0b00001100
 }
 
 static void test_get_preamble_length_size(void) {
@@ -978,14 +978,14 @@ static void test_fsk_ook_tx_opmod(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_OOK, device));
   TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_OOK | SX127X_MODE_STANDBY, registers[REGOPMODE]);
-  TEST_ASSERT_EQUAL_HEX8(0b10010000, registers[REGSEQCONFIG1]);
+  TEST_ASSERT_EQUAL_HEX8(0x90, registers[REGSEQCONFIG1]);  // 0b10010000
 
   // switch from LoRa
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_TX, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_HEX8(SX127X_MODULATION_FSK | SX127X_MODE_SLEEP, registers[REGOPMODE]);
-  TEST_ASSERT_EQUAL_HEX8(0b10010000, registers[REGSEQCONFIG1]);
-  TEST_ASSERT_EQUAL_HEX8(0b10011111, registers[REGFIFOTHRESH]);
+  TEST_ASSERT_EQUAL_HEX8(0x90, registers[REGSEQCONFIG1]);  // 0b10010000
+  TEST_ASSERT_EQUAL_HEX8(0x9f, registers[REGFIFOTHRESH]);  // 0b10011111
 
   // sequencer cannot be started from RX
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
@@ -997,7 +997,7 @@ static void test_modem_switch_before_configuration(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
   // FIFO threshold must be written into FSK registers
-  TEST_ASSERT_EQUAL_HEX8(0b00011111, registers[REGFIFOTHRESH]);
+  TEST_ASSERT_EQUAL_HEX8(0x1f, registers[REGFIFOTHRESH]);  // 0b00011111
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_SLEEP, SX127X_MODULATION_LORA, device));
   TEST_ASSERT_EQUAL_HEX8(0, registers[REGFIFOTHRESH]);
 }
@@ -1384,12 +1384,12 @@ static void test_sx1272_data_shaping(void) {
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_create(NULL, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_STANDBY, SX127X_MODULATION_FSK, device));
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_set_data_shaping(SX127X_BT_0_5, SX127X_PA_RAMP_10, device));
-  TEST_ASSERT_EQUAL_HEX8(0b00010000, registers[0x01] & 0b00011000);
+  TEST_ASSERT_EQUAL_HEX8(0x10, registers[0x01] & 0x18);  // 0b00010000, 0b00011000
   TEST_ASSERT_EQUAL_HEX8(SX127X_PA_RAMP_10, registers[0x0a]);
   // mode changes must keep the shaping
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_set_opmod(SX127X_MODE_RX_CONT, SX127X_MODULATION_FSK, device));
-  TEST_ASSERT_EQUAL_HEX8(0b00010000, registers[0x01] & 0b00011000);
-  TEST_ASSERT_EQUAL_HEX8(SX127X_MODE_RX_CONT, registers[0x01] & 0b111);
+  TEST_ASSERT_EQUAL_HEX8(0x10, registers[0x01] & 0x18);                 // 0b00010000, 0b00011000
+  TEST_ASSERT_EQUAL_HEX8(SX127X_MODE_RX_CONT, registers[0x01] & 0x07);  // 0b111
   sx127x_fsk_data_shaping_t shaping;
   sx127x_pa_ramp_t ramp;
   TEST_ASSERT_EQUAL_INT(SX127X_OK, sx127x_fsk_get_data_shaping(device, &shaping, &ramp));

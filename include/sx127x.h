@@ -54,20 +54,20 @@ extern "C" {
  * This structure used to change mode
  */
 typedef enum {
-  SX127X_MODE_SLEEP = 0b00000000,      // SLEEP
-  SX127X_MODE_STANDBY = 0b00000001,    // STDBY
-  SX127X_MODE_FSTX = 0b00000010,       // Frequency synthesis TX
-  SX127X_MODE_TX = 0b00000011,         // Transmit
-  SX127X_MODE_FSRX = 0b00000100,       // Frequency synthesis RX
-  SX127X_MODE_RX_CONT = 0b00000101,    // Receive continuous
-  SX127X_MODE_RX_SINGLE = 0b00000110,  // Receive single
-  SX127X_MODE_CAD = 0b00000111         // Channel activity detection
+  SX127X_MODE_SLEEP = 0x00,      // 0b00000000 - SLEEP
+  SX127X_MODE_STANDBY = 0x01,    // 0b00000001 - STDBY
+  SX127X_MODE_FSTX = 0x02,       // 0b00000010 - Frequency synthesis TX
+  SX127X_MODE_TX = 0x03,         // 0b00000011 - Transmit
+  SX127X_MODE_FSRX = 0x04,       // 0b00000100 - Frequency synthesis RX
+  SX127X_MODE_RX_CONT = 0x05,    // 0b00000101 - Receive continuous
+  SX127X_MODE_RX_SINGLE = 0x06,  // 0b00000110 - Receive single
+  SX127X_MODE_CAD = 0x07         // 0b00000111 - Channel activity detection
 } sx127x_mode_t;
 
 typedef enum {
-  SX127X_MODULATION_LORA = 0b10000000,
-  SX127X_MODULATION_FSK = 0b00000000,  // default
-  SX127X_MODULATION_OOK = 0b00100000
+  SX127X_MODULATION_LORA = 0x80,  // 0b10000000
+  SX127X_MODULATION_FSK = 0x00,   // 0b00000000 - default
+  SX127X_MODULATION_OOK = 0x20    // 0b00100000
 } sx127x_modulation_t;
 
 /**
@@ -75,14 +75,14 @@ typedef enum {
  *
  */
 typedef enum {
-  SX127X_0_5_DB = 0b00000000,  // 0.5db (default)
-  SX127X_1_0_DB = 0b00000001,  // 1.0db
-  SX127X_1_5_DB = 0b00000010,  // 1.5db
-  SX127X_2_0_DB = 0b00000011,  // 2.0db
-  SX127X_3_0_DB = 0b00000100,  // 3.0db
-  SX127X_4_0_DB = 0b00000101,  // 4.0db
-  SX127X_5_0_DB = 0b00000110,  // 5.0db
-  SX127X_6_0_DB = 0b00000111   // 6.0db
+  SX127X_0_5_DB = 0x00,  // 0b00000000 - 0.5db (default)
+  SX127X_1_0_DB = 0x01,  // 0b00000001 - 1.0db
+  SX127X_1_5_DB = 0x02,  // 0b00000010 - 1.5db
+  SX127X_2_0_DB = 0x03,  // 0b00000011 - 2.0db
+  SX127X_3_0_DB = 0x04,  // 0b00000100 - 3.0db
+  SX127X_4_0_DB = 0x05,  // 0b00000101 - 4.0db
+  SX127X_5_0_DB = 0x06,  // 0b00000110 - 5.0db
+  SX127X_6_0_DB = 0x07   // 0b00000111 - 6.0db
 } sx127x_ook_peak_thresh_step_t;
 
 /**
@@ -90,26 +90,26 @@ typedef enum {
  *
  */
 typedef enum {
-  SX127X_0_DB = 0b00000000,
-  SX127X_2_DB = 0b00000100,
-  SX127X_4_DB = 0b00001000,
-  SX127X_6_DB = 0b00001100
+  SX127X_0_DB = 0x00,  // 0b00000000
+  SX127X_2_DB = 0x04,  // 0b00000100
+  SX127X_4_DB = 0x08,  // 0b00001000
+  SX127X_6_DB = 0x0c   // 0b00001100
 } sx127x_ook_avg_offset_t;
 
 typedef enum {
-  SX127X_OOK_FIXED = 0b00000000,
-  SX127X_OOK_PEAK = 0b00001000,
-  SX127X_OOK_AVG = 0b00010000
+  SX127X_OOK_FIXED = 0x00,  // 0b00000000
+  SX127X_OOK_PEAK = 0x08,   // 0b00001000
+  SX127X_OOK_AVG = 0x10     // 0b00010000
 } sx127x_ook_thresh_type_t;
 /**
  * @brief Filter coefficients in average mode of the OOK demodulator
  *
  */
 typedef enum {
-  SX127X_32_PI = 0b00000000,  // chip rate / 32.π
-  SX127X_8_PI = 0b00000001,   // chip rate / 8.π
-  SX127X_4_PI = 0b00000010,   // chip rate / 4.π (default)
-  SX127X_2_PI = 0b00000011    // chip rate / 2.π
+  SX127X_32_PI = 0x00,  // 0b00000000 - chip rate / 32.π
+  SX127X_8_PI = 0x01,   // 0b00000001 - chip rate / 8.π
+  SX127X_4_PI = 0x02,   // 0b00000010 - chip rate / 4.π (default)
+  SX127X_2_PI = 0x03    // 0b00000011 - chip rate / 2.π
 } sx127x_ook_avg_thresh_t;
 
 /**
@@ -117,102 +117,102 @@ typedef enum {
  *
  */
 typedef enum {
-  SX127X_1_1_CHIP = 0b00000000,  // once per chip (default)
-  SX127X_1_2_CHIP = 0b00100000,  // once every 2 chips
-  SX127X_1_4_CHIP = 0b01000000,  // once every 4 chips
-  SX127X_1_8_CHIP = 0b01100000,  // once every 8 chips
-  SX127X_2_1_CHIP = 0b10000000,  // twice in each chip
-  SX127X_4_1_CHIP = 0b10100000,  // 4 times in each chip
-  SX127X_8_1_CHIP = 0b11000000,  // 8 times in each chip
-  SX127X_16_1_CHIP = 0b11100000  // 16 times in each chip
+  SX127X_1_1_CHIP = 0x00,  // 0b00000000 - once per chip (default)
+  SX127X_1_2_CHIP = 0x20,  // 0b00100000 - once every 2 chips
+  SX127X_1_4_CHIP = 0x40,  // 0b01000000 - once every 4 chips
+  SX127X_1_8_CHIP = 0x60,  // 0b01100000 - once every 8 chips
+  SX127X_2_1_CHIP = 0x80,  // 0b10000000 - twice in each chip
+  SX127X_4_1_CHIP = 0xa0,  // 0b10100000 - 4 times in each chip
+  SX127X_8_1_CHIP = 0xc0,  // 0b11000000 - 8 times in each chip
+  SX127X_16_1_CHIP = 0xe0  // 0b11100000 - 16 times in each chip
 } sx127x_ook_peak_thresh_dec_t;
 
 typedef enum {
-  SX127X_RX_TRIGGER_NONE = 0b00000000,
-  SX127X_RX_TRIGGER_RSSI = 0b00000001,
-  SX127X_RX_TRIGGER_PREAMBLE = 0b00000110,  // default
-  SX127X_RX_TRIGGER_RSSI_PREAMBLE = 0b00000111
+  SX127X_RX_TRIGGER_NONE = 0x00,          // 0b00000000
+  SX127X_RX_TRIGGER_RSSI = 0x01,          // 0b00000001
+  SX127X_RX_TRIGGER_PREAMBLE = 0x06,      // 0b00000110 - default
+  SX127X_RX_TRIGGER_RSSI_PREAMBLE = 0x07  // 0b00000111
 } sx127x_rx_trigger_t;
 
 typedef enum {
-  SX127X_PREAMBLE_55 = 0b00100000,
-  SX127X_PREAMBLE_AA = 0b00000000
+  SX127X_PREAMBLE_55 = 0x20,  // 0b00100000
+  SX127X_PREAMBLE_AA = 0x00   // 0b00000000
 } sx127x_preamble_type_t;
 
 typedef enum {
-  SX127X_2 = 0b00000000,
-  SX127X_4 = 0b00000001,
-  SX127X_8 = 0b00000010,
-  SX127X_16 = 0b00000011,
-  SX127X_32 = 0b00000100,
-  SX127X_64 = 0b00000101,
-  SX127X_128 = 0b00000110,
-  SX127X_256 = 0b00000111
+  SX127X_2 = 0x00,    // 0b00000000
+  SX127X_4 = 0x01,    // 0b00000001
+  SX127X_8 = 0x02,    // 0b00000010
+  SX127X_16 = 0x03,   // 0b00000011
+  SX127X_32 = 0x04,   // 0b00000100
+  SX127X_64 = 0x05,   // 0b00000101
+  SX127X_128 = 0x06,  // 0b00000110
+  SX127X_256 = 0x07   // 0b00000111
 } sx127x_rssi_smoothing_t;
 
 typedef enum {
-  SX127X_NRZ = 0b00000000,
-  SX127X_MANCHESTER = 0b00100000,
-  SX127X_SCRAMBLED = 0b01000000  // LFSR Polynomial =X9 + X5 + 1
+  SX127X_NRZ = 0x00,         // 0b00000000
+  SX127X_MANCHESTER = 0x20,  // 0b00100000
+  SX127X_SCRAMBLED = 0x40    // 0b01000000 - LFSR Polynomial =X9 + X5 + 1
 } sx127x_packet_encoding_t;
 
 typedef enum {
-  SX127X_CRC_NONE = 0b00000000,   // CrcOff
-  SX127X_CRC_CCITT = 0b00010000,  // CrcOn + CrcWhiteningType. Polynomial X16 + X12 + X5 + 1 Seed Value 0x1D0F
-  SX127X_CRC_IBM = 0b00010001     // CrcOn + CrcWhiteningType. Polynomial X16 + X15 + X2 + 1 Seed Value 0xFFFF
+  SX127X_CRC_NONE = 0x00,   // 0b00000000 - CrcOff
+  SX127X_CRC_CCITT = 0x10,  // 0b00010000 - CrcOn + CrcWhiteningType. Polynomial X16 + X12 + X5 + 1 Seed Value 0x1D0F
+  SX127X_CRC_IBM = 0x11     // 0b00010001 - CrcOn + CrcWhiteningType. Polynomial X16 + X15 + X2 + 1 Seed Value 0xFFFF
 } sx127x_crc_type_t;
 
 typedef enum {
-  SX127X_FIXED = 0b00000000,
-  SX127X_VARIABLE = 0b10000000
+  SX127X_FIXED = 0x00,    // 0b00000000
+  SX127X_VARIABLE = 0x80  // 0b10000000
 } sx127x_packet_format_t;
 
 typedef enum {
-  SX127X_FILTER_NONE = 0b00000000,
-  SX127X_FILTER_NODE_ADDRESS = 0b00000010,
-  SX127X_FILTER_NODE_AND_BROADCAST = 0b00000100
+  SX127X_FILTER_NONE = 0x00,               // 0b00000000
+  SX127X_FILTER_NODE_ADDRESS = 0x02,       // 0b00000010
+  SX127X_FILTER_NODE_AND_BROADCAST = 0x04  // 0b00000100
 } sx127x_address_filtering_t;
 
 typedef enum {
-  SX127X_LNA_GAIN_G1 = 0b00100000,  // Maximum gain
-  SX127X_LNA_GAIN_G2 = 0b01000000,
-  SX127X_LNA_GAIN_G3 = 0b01100000,
-  SX127X_LNA_GAIN_G4 = 0b10000000,
-  SX127X_LNA_GAIN_G5 = 0b10100000,
-  SX127X_LNA_GAIN_G6 = 0b11000000,   // Minimum gain
-  SX127X_LNA_GAIN_AUTO = 0b00000000  // Automatic. See 5.5.3. for details
+  SX127X_LNA_GAIN_G1 = 0x20,   // 0b00100000 - Maximum gain
+  SX127X_LNA_GAIN_G2 = 0x40,   // 0b01000000
+  SX127X_LNA_GAIN_G3 = 0x60,   // 0b01100000
+  SX127X_LNA_GAIN_G4 = 0x80,   // 0b10000000
+  SX127X_LNA_GAIN_G5 = 0xa0,   // 0b10100000
+  SX127X_LNA_GAIN_G6 = 0xc0,   // 0b11000000 - Minimum gain
+  SX127X_LNA_GAIN_AUTO = 0x00  // 0b00000000 - Automatic. See 5.5.3. for details
 } sx127x_gain_t;
 
 typedef enum {
-  SX127X_FSK_SHAPING_NONE = 0b00000000,  // no shaping
-  SX127X_BT_1_0 = 0b00100000,            // Gaussian filter BT = 1.0
-  SX127X_BT_0_5 = 0b01000000,            // Gaussian filter BT = 0.5
-  SX127X_BT_0_3 = 0b01100000             // Gaussian filter BT = 0.3
+  SX127X_FSK_SHAPING_NONE = 0x00,  // 0b00000000 - no shaping
+  SX127X_BT_1_0 = 0x20,            // 0b00100000 - Gaussian filter BT = 1.0
+  SX127X_BT_0_5 = 0x40,            // 0b01000000 - Gaussian filter BT = 0.5
+  SX127X_BT_0_3 = 0x60             // 0b01100000 - Gaussian filter BT = 0.3
 } sx127x_fsk_data_shaping_t;
 
 typedef enum {
-  SX127X_OOK_SHAPING_NONE = 0b00000000,  // no shaping (default)
-  SX127X_1_BIT_RATE = 0b00100000,        // filtering with fcutoff = bit_rate
-  SX127X_2_BIT_RATE = 0b01000000         // filtering with fcutoff = 2*bit_rate (for bit_rate < 125 kb/s)
+  SX127X_OOK_SHAPING_NONE = 0x00,  // 0b00000000 - no shaping (default)
+  SX127X_1_BIT_RATE = 0x20,        // 0b00100000 - filtering with fcutoff = bit_rate
+  SX127X_2_BIT_RATE = 0x40         // 0b01000000 - filtering with fcutoff = 2*bit_rate (for bit_rate < 125 kb/s)
 } sx127x_ook_data_shaping_t;
 
 typedef enum {
-  SX127X_PA_RAMP_1 = 0b00000000,   // 3.4 ms
-  SX127X_PA_RAMP_2 = 0b00000001,   // 2 ms
-  SX127X_PA_RAMP_3 = 0b00000010,   // 1 ms
-  SX127X_PA_RAMP_4 = 0b00000011,   // 500 us
-  SX127X_PA_RAMP_5 = 0b00000100,   // 250 us
-  SX127X_PA_RAMP_6 = 0b00000101,   // 125 us
-  SX127X_PA_RAMP_7 = 0b00000110,   // 100 us
-  SX127X_PA_RAMP_8 = 0b00000111,   // 62 us
-  SX127X_PA_RAMP_9 = 0b00001000,   // 50 us
-  SX127X_PA_RAMP_10 = 0b00001001,  // Default. 40 us
-  SX127X_PA_RAMP_11 = 0b00001010,  // 31 us
-  SX127X_PA_RAMP_12 = 0b00001011,  // 25 us
-  SX127X_PA_RAMP_13 = 0b00001100,  // 20 us
-  SX127X_PA_RAMP_14 = 0b00001101,  // 15 us
-  SX127X_PA_RAMP_15 = 0b00001110,  // 12 us
-  SX127X_PA_RAMP_16 = 0b00001111   // 10 us
+  SX127X_PA_RAMP_1 = 0x00,   // 0b00000000 - 3.4 ms
+  SX127X_PA_RAMP_2 = 0x01,   // 0b00000001 - 2 ms
+  SX127X_PA_RAMP_3 = 0x02,   // 0b00000010 - 1 ms
+  SX127X_PA_RAMP_4 = 0x03,   // 0b00000011 - 500 us
+  SX127X_PA_RAMP_5 = 0x04,   // 0b00000100 - 250 us
+  SX127X_PA_RAMP_6 = 0x05,   // 0b00000101 - 125 us
+  SX127X_PA_RAMP_7 = 0x06,   // 0b00000110 - 100 us
+  SX127X_PA_RAMP_8 = 0x07,   // 0b00000111 - 62 us
+  SX127X_PA_RAMP_9 = 0x08,   // 0b00001000 - 50 us
+  SX127X_PA_RAMP_10 = 0x09,  // 0b00001001 - Default. 40 us
+  SX127X_PA_RAMP_11 = 0x0a,  // 0b00001010 - 31 us
+  SX127X_PA_RAMP_12 = 0x0b,  // 0b00001011 - 25 us
+  SX127X_PA_RAMP_13 = 0x0c,  // 0b00001100 - 20 us
+  SX127X_PA_RAMP_14 = 0x0d,  // 0b00001101 - 15 us
+  SX127X_PA_RAMP_15 = 0x0e,  // 0b00001110 - 12 us
+  SX127X_PA_RAMP_16 = 0x0f   // 0b00001111 - 10 us
 } sx127x_pa_ramp_t;
 
 /**
@@ -247,13 +247,13 @@ typedef enum {
  *
  */
 typedef enum {
-  SX127X_SF_6 = 0b01100000,   // 64 chips / symbol
-  SX127X_SF_7 = 0b01110000,   // 128 chips / symbol
-  SX127X_SF_8 = 0b10000000,   // 256 chips / symbol
-  SX127X_SF_9 = 0b10010000,   // 512 chips / symbol
-  SX127X_SF_10 = 0b10100000,  // 1024 chips / symbol
-  SX127X_SF_11 = 0b10110000,  // 2048 chips / symbol
-  SX127X_SF_12 = 0b11000000   // 4096 chips / symbol
+  SX127X_SF_6 = 0x60,   // 0b01100000 - 64 chips / symbol
+  SX127X_SF_7 = 0x70,   // 0b01110000 - 128 chips / symbol
+  SX127X_SF_8 = 0x80,   // 0b10000000 - 256 chips / symbol
+  SX127X_SF_9 = 0x90,   // 0b10010000 - 512 chips / symbol
+  SX127X_SF_10 = 0xa0,  // 0b10100000 - 1024 chips / symbol
+  SX127X_SF_11 = 0xb0,  // 0b10110000 - 2048 chips / symbol
+  SX127X_SF_12 = 0xc0   // 0b11000000 - 4096 chips / symbol
 } sx127x_sf_t;
 
 /**
@@ -276,28 +276,28 @@ typedef struct {
  *
  */
 typedef enum {
-  SX127X_DIO0_RX_DONE = 0b00000000,              // Packet reception complete
-  SX127X_DIO0_TX_DONE = 0b01000000,              // FIFO Payload transmission complete
-  SX127X_DIO0_CAD_DONE = 0b10000000,             // CAD complete
-  SX127X_DIO1_RXTIMEOUT = 0b00000000,            // RX timeout interrupt. Used in RX single mode
-  SX127X_DIO1_FHSS_CHANGE_CHANNEL = 0b00010000,  // FHSS change channel
-  SX127X_DIO1_CAD_DETECTED = 0b00100000,         // Valid Lora signal detected during CAD operation
-  SX127X_DIO2_FHSS_CHANGE_CHANNEL = 0b00000000,  // FHSS change channel on digital pin 2
-  SX127X_DIO3_CAD_DONE = 0b00000000,             // CAD complete on digital pin 3
-  SX127X_DIO3_VALID_HEADER = 0b00000001,         // Valid header received in Rx
-  SX127X_DIO3_PAYLOAD_CRC_ERROR = 0b00000010,    // Payload CRC error
+  SX127X_DIO0_RX_DONE = 0x00,              // 0b00000000 - Packet reception complete
+  SX127X_DIO0_TX_DONE = 0x40,              // 0b01000000 - FIFO Payload transmission complete
+  SX127X_DIO0_CAD_DONE = 0x80,             // 0b10000000 - CAD complete
+  SX127X_DIO1_RXTIMEOUT = 0x00,            // 0b00000000 - RX timeout interrupt. Used in RX single mode
+  SX127X_DIO1_FHSS_CHANGE_CHANNEL = 0x10,  // 0b00010000 - FHSS change channel
+  SX127X_DIO1_CAD_DETECTED = 0x20,         // 0b00100000 - Valid Lora signal detected during CAD operation
+  SX127X_DIO2_FHSS_CHANGE_CHANNEL = 0x00,  // 0b00000000 - FHSS change channel on digital pin 2
+  SX127X_DIO3_CAD_DONE = 0x00,             // 0b00000000 - CAD complete on digital pin 3
+  SX127X_DIO3_VALID_HEADER = 0x01,         // 0b00000001 - Valid header received in Rx
+  SX127X_DIO3_PAYLOAD_CRC_ERROR = 0x02,    // 0b00000010 - Payload CRC error
 } sx127x_dio_mapping1_t;
 
 typedef enum {
-  SX127X_FSK_DIO0_PAYLOAD_READY = 0b00000000,
-  SX127X_FSK_DIO0_PACKET_SENT = 0b00000000,
-  SX127X_FSK_DIO0_CRC_OK = 0b01000000,
-  SX127X_FSK_DIO1_FIFO_LEVEL = 0b00000000,
-  SX127X_FSK_DIO1_FIFO_EMPTY = 0b00010000,
-  SX127X_FSK_DIO1_FIFO_FULL = 0b00100000,
-  SX127X_FSK_DIO2_FIFO_FULL = 0b00000000,
-  SX127X_FSK_DIO2_SYNCADDRESS = 0b00001100,
-  SX127X_FSK_DIO3_FIFO_EMPTY = 0b00000000
+  SX127X_FSK_DIO0_PAYLOAD_READY = 0x00,  // 0b00000000
+  SX127X_FSK_DIO0_PACKET_SENT = 0x00,    // 0b00000000
+  SX127X_FSK_DIO0_CRC_OK = 0x40,         // 0b01000000
+  SX127X_FSK_DIO1_FIFO_LEVEL = 0x00,     // 0b00000000
+  SX127X_FSK_DIO1_FIFO_EMPTY = 0x10,     // 0b00010000
+  SX127X_FSK_DIO1_FIFO_FULL = 0x20,      // 0b00100000
+  SX127X_FSK_DIO2_FIFO_FULL = 0x00,      // 0b00000000
+  SX127X_FSK_DIO2_SYNCADDRESS = 0x0c,    // 0b00001100
+  SX127X_FSK_DIO3_FIFO_EMPTY = 0x00      // 0b00000000
 } sx127x_fsk_ook_dio_mapping1_t;
 
 /**
@@ -305,21 +305,21 @@ typedef enum {
  *
  */
 typedef enum {
-  SX127X_DIO4_CAD_DETECTED = 0b00000000,  // Valid Lora signal detected during CAD operation
-  SX127X_DIO4_PLL_LOCK = 0b01000000,      // PLL lock
-  SX127X_DIO5_MODE_READY = 0b00000000,    // Mode ready
-  SX127X_DIO5_CLK_OUT = 0b01000000        // clock out
+  SX127X_DIO4_CAD_DETECTED = 0x00,  // 0b00000000 - Valid Lora signal detected during CAD operation
+  SX127X_DIO4_PLL_LOCK = 0x40,      // 0b01000000 - PLL lock
+  SX127X_DIO5_MODE_READY = 0x00,    // 0b00000000 - Mode ready
+  SX127X_DIO5_CLK_OUT = 0x40        // 0b01000000 - clock out
 } sx127x_dio_mapping2_t;
 
 typedef enum {
-  SX127X_FSK_DIO4_TEMP_CHANGE = 0b00000000,
-  SX127X_FSK_DIO4_PLL_LOCK = 0b01000000,
-  SX127X_FSK_DIO4_TIMEOUT = 0b10000000,
-  SX127X_FSK_DIO4_PREAMBLE_DETECT = 0b11000000,
-  SX127X_FSK_DIO5_CLK_OUT = 0b00000000,
-  SX127X_FSK_DIO5_PLL_LOCK = 0b00010000,
-  SX127X_FSK_DIO5_DATA = 0b00100000,
-  SX127X_FSK_DIO5_MODE_READY = 0b00110000
+  SX127X_FSK_DIO4_TEMP_CHANGE = 0x00,      // 0b00000000
+  SX127X_FSK_DIO4_PLL_LOCK = 0x40,         // 0b01000000
+  SX127X_FSK_DIO4_TIMEOUT = 0x80,          // 0b10000000
+  SX127X_FSK_DIO4_PREAMBLE_DETECT = 0xc0,  // 0b11000000
+  SX127X_FSK_DIO5_CLK_OUT = 0x00,          // 0b00000000
+  SX127X_FSK_DIO5_PLL_LOCK = 0x10,         // 0b00010000
+  SX127X_FSK_DIO5_DATA = 0x20,             // 0b00100000
+  SX127X_FSK_DIO5_MODE_READY = 0x30        // 0b00110000
 } sx127x_fsk_ook_dio_mapping2_t;
 
 /**
@@ -327,8 +327,8 @@ typedef enum {
  *
  */
 typedef enum {
-  SX127X_PA_PIN_RFO = 0b00000000,   // RFO pin. Output power is limited to +14 dBm.
-  SX127X_PA_PIN_BOOST = 0b10000000  // PA_BOOST pin. Output power is limited to +20 dBm
+  SX127X_PA_PIN_RFO = 0x00,   // 0b00000000 - RFO pin. Output power is limited to +14 dBm.
+  SX127X_PA_PIN_BOOST = 0x80  // 0b10000000 - PA_BOOST pin. Output power is limited to +20 dBm
 } sx127x_pa_pin_t;
 
 /**
