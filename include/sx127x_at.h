@@ -4,8 +4,6 @@
 #include "sx127x.h"
 #include <stddef.h>
 
-#define SX127X_LIB_VERSION "5.0.3"
-
 #define SX127X_CONTINUE 1
 #define SX127X_ERR_NOT_SUPPORTED 0x106
 #define SX127X_ERR_TIMEOUT       0x107
