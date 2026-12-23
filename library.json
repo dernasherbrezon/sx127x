@@ -25,6 +25,8 @@
             "**/dist",
             "**/debug",
             "**/Debug",
+            "**/docs",
+            "**/CLAUDE.md",
             "**/Release",
             "**/receive_lora_cubeide_stm32",
             "**/sdkconfig",

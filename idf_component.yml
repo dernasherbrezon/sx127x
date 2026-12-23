@@ -6,10 +6,12 @@ files:
   exclude:
     - "**/cmake-build-*/**/*"
     - "**/debug/**/*"
+    - "**/docs/**/*"
     - "**/.pio/**/*"
     - "**/.vscode/**/*"
     - "**/.github/**/*"
     - "**/.gitignore"
+    - "**/CLAUDE.md"
     - "**/*_linux_*"
     - "./test/**/*"
     - "./.github/**/*"

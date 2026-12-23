@@ -67,3 +67,4 @@ debug/
 /examples/receive_lora_cubeide_stm32/STM32F103RBTX_FLASH.ld
 test/test_app/__pycache__/
 *.tar.gz
+CLAUDE.md
